@@ -62,7 +62,7 @@ test-e2e:
 # on whatever `go-version-file: go.mod` installs; only the scanner is pinned,
 # so its answer does not change with the reviewer's local Go.
 VULNCHECK_VERSION ?= v1.9.0
-VULNCHECK_TOOLCHAIN ?= go1.27.4
+VULNCHECK_TOOLCHAIN ?= go1.27.5
 vulncheck:
 	GOTOOLCHAIN=$(VULNCHECK_TOOLCHAIN) go run golang.org/x/vuln/cmd/govulncheck@$(VULNCHECK_VERSION) ./...
 	cd terraform-provider-sorobeacon && GOTOOLCHAIN=$(VULNCHECK_TOOLCHAIN) go run golang.org/x/vuln/cmd/govulncheck@$(VULNCHECK_VERSION) ./...
