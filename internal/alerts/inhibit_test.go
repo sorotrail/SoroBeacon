@@ -3,11 +3,29 @@ package alerts
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/sorotrail/sorobeacon/internal/store"
 )
+
+func ExampleInhibitedBy() {
+	ctx := context.Background()
+	inhibitions := []store.Inhibition{
+		{SourceRuleID: 100, TargetRuleID: 200, FiringWindowSeconds: 300},
+	}
+	// In production this calls Store.RuleFiredWithin.
+	firedWithin := func(ctx context.Context, ruleID int64, window time.Duration) (bool, error) {
+		return ruleID == 100, nil
+	}
+	source, inhibited, err := InhibitedBy(ctx, 200, inhibitions, firedWithin)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(source, inhibited)
+	// Output: 100 true
+}
 
 // stubFiring answers from a fixed set of "currently firing" rule ids,
 // recording the windows it was asked about so tests can assert the

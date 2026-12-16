@@ -1,9 +1,30 @@
 package alerts
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
+
+func ExampleShouldDeliver() {
+	// The first alert in a grouping window is delivered.
+	fmt.Println(ShouldDeliver(1))
+	// Later alerts in the same window are suppressed.
+	fmt.Println(ShouldDeliver(2))
+	// Output:
+	// true
+	// false
+}
+
+func ExampleWindowBounds() {
+	start := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	windowStart, windowEnd := WindowBounds(start, 5*time.Minute)
+	fmt.Println(windowStart.Format(time.RFC3339))
+	fmt.Println(windowEnd.Format(time.RFC3339))
+	// Output:
+	// 2026-01-01T12:00:00Z
+	// 2026-01-01T12:05:00Z
+}
 
 func TestShouldDeliver(t *testing.T) {
 	tests := []struct {
@@ -48,6 +69,12 @@ func TestWindowBounds(t *testing.T) {
 	if !we2.IsZero() {
 		t.Errorf("WindowEnd = %v, want zero time", we2)
 	}
+}
+
+func ExampleMakeGroupKey() {
+	key := MakeGroupKey(42, 7, "contract-a")
+	fmt.Println(key.String())
+	// Output: 42:7:contract-a
 }
 
 func TestGroupKeyString(t *testing.T) {
