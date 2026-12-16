@@ -1,10 +1,61 @@
 package alerts
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
+
+	"github.com/sorotrail/sorobeacon/internal/store"
 )
+
+// exampleAlertStore is a minimal store that serves one alert to the lifecycle
+// helpers without needing a database.
+type exampleAlertStore struct {
+	store.Store
+	alert store.Alert
+}
+
+func (s *exampleAlertStore) GetAlert(context.Context, int64) (*store.Alert, error) {
+	return &s.alert, nil
+}
+
+func (s *exampleAlertStore) AcknowledgeAlert(context.Context, int64, string) error {
+	return nil
+}
+
+// ExampleIsResolved resolves an alert and checks its resolution state. The
+// state is false before ResolveAt and true afterwards.
+func ExampleIsResolved() {
+	const alertID = int64(900043)
+	st := &exampleAlertStore{alert: store.Alert{ID: alertID}}
+
+	fmt.Println(IsResolved(alertID))
+	if _, err := ResolveAt(context.Background(), st, alertID, "alice", time.Date(2026, 11, 19, 9, 0, 0, 0, time.UTC)); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(IsResolved(alertID))
+	// Output:
+	// false
+	// true
+}
+
+// ExampleResolvedAt resolves an alert at a fixed timestamp and reads the
+// recorded time back. An unknown alert has no resolved-at time.
+func ExampleResolvedAt() {
+	const alertID = int64(900044)
+	at := time.Date(2026, 11, 19, 9, 0, 0, 0, time.UTC)
+	st := &exampleAlertStore{alert: store.Alert{ID: alertID}}
+
+	if _, err := ResolveAt(context.Background(), st, alertID, "alice", at); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(ResolvedAt(alertID).Format(time.RFC3339))
+	fmt.Println(ResolvedAt(900045))
+	// Output:
+	// 2026-11-19T09:00:00Z
+	// <nil>
+}
 
 // ExampleNewEnricher shows both outcomes of constructing an enricher: an empty
 // endpoint disables enrichment and yields a nil *Enricher, while a configured

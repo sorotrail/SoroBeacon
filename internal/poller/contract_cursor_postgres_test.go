@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
 	"github.com/sorotrail/sorobeacon/internal/rules"
@@ -28,12 +30,39 @@ func (s postgresFailingAlertStore) CreateAlert(ctx context.Context, alert *store
 	return s.Store.CreateAlert(ctx, alert)
 }
 
+// pollerTestSchema is the dedicated schema this test lives in. It must not be
+// "public": the store package's integration tests TRUNCATE the public tables,
+// and `go test ./...` runs both package test binaries in parallel against the
+// same Postgres.
+const pollerTestSchema = "poller_test"
+
+// isolatedPostgresURL gives the poller test its own, freshly recreated schema
+// so it never sees or destroys the store suite's fixtures.
+func isolatedPostgresURL(t *testing.T, ctx context.Context, raw string) string {
+	t.Helper()
+	admin, err := pgxpool.New(ctx, raw)
+	require.NoError(t, err)
+	defer admin.Close()
+	_, err = admin.Exec(ctx, "DROP SCHEMA IF EXISTS "+pollerTestSchema+" CASCADE")
+	require.NoError(t, err)
+	_, err = admin.Exec(ctx, "CREATE SCHEMA "+pollerTestSchema)
+	require.NoError(t, err)
+
+	u, err := url.Parse(raw)
+	require.NoError(t, err)
+	q := u.Query()
+	q.Set("options", "-csearch_path="+pollerTestSchema)
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
 func TestPostgresFailedEventDoesNotAdvanceContractCursor(t *testing.T) {
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
+	raw := os.Getenv("TEST_DATABASE_URL")
+	if raw == "" {
 		t.Skip("TEST_DATABASE_URL not set; skipping Postgres poller integration test")
 	}
 	ctx := context.Background()
+	url := isolatedPostgresURL(t, ctx, raw)
 	require.NoError(t, store.Migrate(url))
 	st, err := store.NewPostgres(ctx, url, store.PoolSettings{})
 	require.NoError(t, err)

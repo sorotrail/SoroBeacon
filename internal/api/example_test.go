@@ -4,9 +4,43 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/sorotrail/sorobeacon/internal/auth"
+	"github.com/sorotrail/sorobeacon/internal/notify"
+	"github.com/sorotrail/sorobeacon/internal/rules"
 )
+
+// ExampleNew wires a minimal API server with an in-memory test store, the
+// default notifier factory and a discard logger. The server is ready to have
+// its routes mounted.
+func ExampleNew() {
+	srv := New(&fakeStore{}, rules.NewRegistry(), notify.DefaultFactory(), nil, discardLogger())
+	fmt.Println(srv != nil)
+	// Output: true
+}
+
+// ExampleAuditMiddleware shows a channel create request recorded by the audit
+// middleware: the create succeeds with 201 Created and one audit entry is
+// written for the new channel.
+func ExampleAuditMiddleware() {
+	st := &auditFakeStore{}
+	r := chi.NewRouter()
+	r.Use(AuditMiddleware(st, discardLogger()))
+	r.Post("/channels", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id":7}`))
+	})
+
+	req := httptest.NewRequest(http.MethodPost, "/channels", strings.NewReader(`{"name":"ops"}`))
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	fmt.Println(rec.Code, len(st.created), st.created[0].Action, st.created[0].TargetID)
+	// Output: 201 1 create 7
+}
 
 // ExampleAuditMiddlewareWithOptions shows how the audit middleware is installed
 // in the API handler chain, with proxy-header trust enabled so the recorded
