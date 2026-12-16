@@ -43,7 +43,7 @@ func ExampleAcknowledge() {
 
 	alert, err := Acknowledge(wsCtx, st, alertID, "alice")
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	fmt.Printf("acknowledged_by=%s acknowledged=%t\n", alert.AcknowledgedBy, alert.AcknowledgedAt != nil)
 	// Output: acknowledged_by=alice acknowledged=true
@@ -60,7 +60,7 @@ func ExampleResolve() {
 
 	alert, err := Resolve(wsCtx, st, alertID, "bob")
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	fmt.Printf("acknowledged_by=%s resolved=%t\n", alert.AcknowledgedBy, ResolvedAt(alert.ID) != nil)
 	// Output: acknowledged_by=bob resolved=true
@@ -79,7 +79,7 @@ func ExampleResolveAt() {
 
 	alert, err := ResolveAt(wsCtx, st, alertID, "oncall-1", resolvedAt)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	fmt.Printf("resolved_by=%s resolved_at=%s\n", alert.AcknowledgedBy, ResolvedAt(alert.ID).Format(time.RFC3339))
 	// Output: resolved_by=oncall-1 resolved_at=2026-11-05T13:00:00Z
