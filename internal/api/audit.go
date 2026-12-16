@@ -444,9 +444,21 @@ func mutatingMethod(method string) bool {
 	}
 }
 
+// apiMountPrefix is the path under which Routes() is mounted by
+// cmd/sorobeacon/main.go. auditRoutePattern strips it so the pattern
+// matches the unprefixed entries in AuditRouteTable.
+const apiMountPrefix = "/api/v1"
+
 func auditRoutePattern(r *http.Request) string {
 	if rctx := chi.RouteContext(r.Context()); rctx != nil {
-		return rctx.RoutePattern()
+		p := rctx.RoutePattern()
+		// chi includes the outer mount prefix in RoutePattern(). Strip it so
+		// the lookup against AuditRouteTable (which uses unprefixed paths like
+		// "/monitors") works regardless of where the API router is mounted.
+		if after, ok := strings.CutPrefix(p, apiMountPrefix); ok {
+			return after
+		}
+		return p
 	}
 	return ""
 }
@@ -600,11 +612,14 @@ type auditRecorder struct {
 	body   bytes.Buffer
 }
 
+// WriteHeader records the status code and delegates to the wrapped ResponseWriter.
 func (a *auditRecorder) WriteHeader(code int) {
 	a.status = code
 	a.ResponseWriter.WriteHeader(code)
 }
 
+// Write buffers up to auditBodyCapture bytes for response introspection and
+// delegates to the wrapped ResponseWriter.
 func (a *auditRecorder) Write(b []byte) (int, error) {
 	if remaining := auditBodyCapture - a.body.Len(); remaining > 0 {
 		if len(b) > remaining {

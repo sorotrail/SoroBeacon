@@ -1,4 +1,4 @@
-.PHONY: build build-tf run test test-db test-race vulncheck cover lint fmt up down clean migrate-new bench verify-reproducible
+.PHONY: build build-tf run test test-db test-race test-e2e vulncheck cover lint fmt up down clean migrate-new bench verify-reproducible
 
 MIGRATIONS_DIR := internal/store/migrations
 # SQLite keeps its own DDL at the same version numbers; migrate-new scaffolds
@@ -42,6 +42,13 @@ test:
 test-race:
 	go test -race ./...
 
+# End-to-end smoke test: builds the binary, starts a fake RPC and a webhook
+# receiver, then asserts polling → matching → delivery works end to end.
+# Kept behind a build tag so `go test ./...` does not run it without a live
+# network setup; run explicitly here or in the CI e2e job.
+test-e2e:
+	go test -tags=e2e -v -timeout=120s ./e2e/...
+
 # Pinned rather than tracking latest: an unpinned scanner turns an unrelated
 # pull request red on the day the vulnerability database updates. Run through
 # `go run` so the tool stays out of the module graph and does not cause
@@ -55,7 +62,7 @@ test-race:
 # on whatever `go-version-file: go.mod` installs; only the scanner is pinned,
 # so its answer does not change with the reviewer's local Go.
 VULNCHECK_VERSION ?= v1.9.0
-VULNCHECK_TOOLCHAIN ?= go1.27.4
+VULNCHECK_TOOLCHAIN ?= go1.27.5
 vulncheck:
 	GOTOOLCHAIN=$(VULNCHECK_TOOLCHAIN) go run golang.org/x/vuln/cmd/govulncheck@$(VULNCHECK_VERSION) ./...
 	cd terraform-provider-sorobeacon && GOTOOLCHAIN=$(VULNCHECK_TOOLCHAIN) go run golang.org/x/vuln/cmd/govulncheck@$(VULNCHECK_VERSION) ./...

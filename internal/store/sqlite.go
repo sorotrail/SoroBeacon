@@ -941,7 +941,7 @@ func (s *SQLite) DuplicateMonitor(ctx context.Context, id int64) (*Monitor, erro
 		return nil, err
 	}
 	rules, err := querySQLiteRules(ctx, tx,
-		`SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.version, r.runbook_url, r.response_guidance FROM rules r
+		`SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.severity, r.version, r.runbook_url, r.response_guidance FROM rules r
 		   JOIN monitors m ON m.id = r.monitor_id
 		  WHERE r.monitor_id = ? AND m.workspace_id = ? ORDER BY r.id`, id, ws)
 	if err != nil {
@@ -1151,8 +1151,8 @@ func (s *SQLite) CreateRule(ctx context.Context, r *Rule) error {
 		return err
 	}
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO rules (monitor_id, type, params, enabled, runbook_url, response_guidance) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, version`,
-		r.MonitorID, r.Type, string(jsonOrEmpty(r.Params)), boolToInt(r.Enabled), r.RunbookURL, r.ResponseGuidance,
+		`INSERT INTO rules (monitor_id, type, params, enabled, severity, runbook_url, response_guidance) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id, version`,
+		r.MonitorID, r.Type, string(jsonOrEmpty(r.Params)), boolToInt(r.Enabled), string(NormalizedSeverity(r.Severity)), r.RunbookURL, r.ResponseGuidance,
 	).Scan(&r.ID, &r.Version); err != nil {
 		return mapSQLiteErr(err)
 	}
@@ -1183,8 +1183,8 @@ func (s *SQLite) CreateRules(ctx context.Context, rules []*Rule) error {
 	}
 	for _, r := range rules {
 		if err := tx.QueryRowContext(ctx,
-			`INSERT INTO rules (monitor_id, type, params, enabled, runbook_url, response_guidance) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, version`,
-			r.MonitorID, r.Type, string(jsonOrEmpty(r.Params)), boolToInt(r.Enabled), r.RunbookURL, r.ResponseGuidance,
+			`INSERT INTO rules (monitor_id, type, params, enabled, severity, runbook_url, response_guidance) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id, version`,
+			r.MonitorID, r.Type, string(jsonOrEmpty(r.Params)), boolToInt(r.Enabled), string(NormalizedSeverity(r.Severity)), r.RunbookURL, r.ResponseGuidance,
 		).Scan(&r.ID, &r.Version); err != nil {
 			return mapSQLiteErr(err)
 		}
@@ -1194,7 +1194,7 @@ func (s *SQLite) CreateRules(ctx context.Context, rules []*Rule) error {
 
 func (s *SQLite) GetRule(ctx context.Context, id int64) (*Rule, error) {
 	rules, err := querySQLiteRules(ctx, s.db,
-		`SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.version, r.runbook_url, r.response_guidance FROM rules r
+		`SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.severity, r.version, r.runbook_url, r.response_guidance FROM rules r
 		   JOIN monitors m ON m.id = r.monitor_id
 		  WHERE r.id = ? AND m.workspace_id = ?`, id, workspaceID(ctx))
 	if err != nil {
@@ -1211,7 +1211,7 @@ func (s *SQLite) ListRules(ctx context.Context, monitorID int64, enabledOnly boo
 	// different scopes: the API (one workspace) and the poller's per-monitor
 	// rule loading, which runs under the cross-tenant system scope and would
 	// otherwise find no rules for a monitor outside the default workspace.
-	q := `SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.version, r.runbook_url, r.response_guidance FROM rules r
+	q := `SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.severity, r.version, r.runbook_url, r.response_guidance FROM rules r
 	         JOIN monitors m ON m.id = r.monitor_id
 	        WHERE r.monitor_id = ?`
 	args := []any{monitorID}
@@ -1245,12 +1245,13 @@ func querySQLiteRules(ctx context.Context, q queryer, query string, args ...any)
 
 func scanSQLiteRule(r rowScanner) (Rule, error) {
 	var rule Rule
-	var params string
+	var params, severity string
 	var enabled int64
-	if err := r.Scan(&rule.ID, &rule.MonitorID, &rule.Type, &params, &enabled, &rule.Version, &rule.RunbookURL, &rule.ResponseGuidance); err != nil {
+	if err := r.Scan(&rule.ID, &rule.MonitorID, &rule.Type, &params, &enabled, &severity, &rule.Version, &rule.RunbookURL, &rule.ResponseGuidance); err != nil {
 		return rule, mapSQLiteErr(err)
 	}
 	rule.Enabled = enabled != 0
+	rule.Severity = Severity(severity)
 	rule.Params = json.RawMessage(params)
 	_ = normalizeRuleGuidance(&rule)
 	return rule, nil
@@ -1284,21 +1285,21 @@ func (s *SQLite) UpdateRule(ctx context.Context, r *Rule) error {
 	if conditionChanged {
 		if err := tx.QueryRowContext(ctx,
 			`UPDATE rules
-			    SET type = ?, params = ?, enabled = ?, runbook_url = ?, response_guidance = ?, version = version + 1,
+			    SET type = ?, params = ?, enabled = ?, severity = ?, runbook_url = ?, response_guidance = ?, version = version + 1,
 			        last_alert_at = NULL, suppressed_since_last = 0
 			  WHERE id = ?
 			  RETURNING version`,
-			r.Type, string(newParams), boolToInt(r.Enabled), r.RunbookURL, r.ResponseGuidance, r.ID,
+			r.Type, string(newParams), boolToInt(r.Enabled), string(NormalizedSeverity(r.Severity)), r.RunbookURL, r.ResponseGuidance, r.ID,
 		).Scan(&r.Version); err != nil {
 			return mapSQLiteErr(err)
 		}
 	} else {
 		if err := tx.QueryRowContext(ctx,
 			`UPDATE rules
-			    SET type = ?, params = ?, enabled = ?, runbook_url = ?, response_guidance = ?, version = version + 1
+			    SET type = ?, params = ?, enabled = ?, severity = ?, runbook_url = ?, response_guidance = ?, version = version + 1
 			  WHERE id = ?
 			  RETURNING version`,
-			r.Type, string(newParams), boolToInt(r.Enabled), r.RunbookURL, r.ResponseGuidance, r.ID,
+			r.Type, string(newParams), boolToInt(r.Enabled), string(NormalizedSeverity(r.Severity)), r.RunbookURL, r.ResponseGuidance, r.ID,
 		).Scan(&r.Version); err != nil {
 			return mapSQLiteErr(err)
 		}
@@ -3062,11 +3063,12 @@ func (s *SQLite) ExpiredAlerts(ctx context.Context, cutoff time.Time, limit int)
 // identical.
 
 func (s *SQLite) CreateMaintenanceWindow(ctx context.Context, w *MaintenanceWindow) error {
+	w.WorkspaceID = string(workspaceID(ctx))
 	var created string
 	if err := s.db.QueryRowContext(ctx,
-		`INSERT INTO maintenance_windows (reason, scope, monitor_id, contract_id, start_at, end_at)
-		 VALUES (?, ?, ?, ?, ?, ?) RETURNING id, created_at`,
-		w.Reason, w.Scope, w.MonitorID, w.ContractID, sqliteTimeString(w.StartAt), sqliteTimeString(w.EndAt),
+		`INSERT INTO maintenance_windows (workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id, created_at`,
+		w.WorkspaceID, w.Reason, w.Scope, w.MonitorID, w.ContractID, sqliteTimeString(w.StartAt), sqliteTimeString(w.EndAt),
 	).Scan(&w.ID, &created); err != nil {
 		return mapSQLiteErr(err)
 	}
@@ -3080,7 +3082,7 @@ func scanSQLiteMaintenanceWindow(r rowScanner) (*MaintenanceWindow, error) {
 	var monitorID sql.NullInt64
 	var contractID sql.NullString
 	var start, end, created string
-	if err := r.Scan(&w.ID, &w.Reason, &w.Scope, &monitorID, &contractID, &start, &end, &created); err != nil {
+	if err := r.Scan(&w.ID, &w.WorkspaceID, &w.Reason, &w.Scope, &monitorID, &contractID, &start, &end, &created); err != nil {
 		return nil, mapSQLiteErr(err)
 	}
 	if monitorID.Valid {
@@ -3106,14 +3108,14 @@ func scanSQLiteMaintenanceWindow(r rowScanner) (*MaintenanceWindow, error) {
 
 func (s *SQLite) GetMaintenanceWindow(ctx context.Context, id int64) (*MaintenanceWindow, error) {
 	return scanSQLiteMaintenanceWindow(s.db.QueryRowContext(ctx,
-		`SELECT id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
-		 FROM maintenance_windows WHERE id = ?`, id))
+		`SELECT id, workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
+		 FROM maintenance_windows WHERE id = ? AND workspace_id = ?`, id, workspaceID(ctx)))
 }
 
 func (s *SQLite) ListMaintenanceWindows(ctx context.Context, f MaintenanceWindowFilter) ([]MaintenanceWindow, error) {
-	q := `SELECT id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
-		 FROM maintenance_windows WHERE 1 = 1`
-	args := []any{}
+	q := `SELECT id, workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
+		 FROM maintenance_windows WHERE workspace_id = ?`
+	args := []any{workspaceID(ctx)}
 	if f.Active || f.Upcoming {
 		at := f.At
 		if at.IsZero() {
@@ -3149,8 +3151,8 @@ func (s *SQLite) UpdateMaintenanceWindow(ctx context.Context, w *MaintenanceWind
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE maintenance_windows
 		 SET reason = ?, scope = ?, monitor_id = ?, contract_id = ?, start_at = ?, end_at = ?
-		 WHERE id = ?`,
-		w.Reason, w.Scope, w.MonitorID, w.ContractID, sqliteTimeString(w.StartAt), sqliteTimeString(w.EndAt), w.ID)
+		 WHERE id = ? AND workspace_id = ?`,
+		w.Reason, w.Scope, w.MonitorID, w.ContractID, sqliteTimeString(w.StartAt), sqliteTimeString(w.EndAt), w.ID, workspaceID(ctx))
 	if err != nil {
 		return mapSQLiteErr(err)
 	}
@@ -3164,11 +3166,9 @@ func (s *SQLite) UpdateMaintenanceWindow(ctx context.Context, w *MaintenanceWind
 	return nil
 }
 
-// DeleteMaintenanceWindow removes one window. It does not go through
-// deleteByID, for the reason given on the Postgres method: maintenance windows
-// are instance-level under this model, so the delete is not workspace-scoped.
 func (s *SQLite) DeleteMaintenanceWindow(ctx context.Context, id int64) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM maintenance_windows WHERE id = ?`, id)
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM maintenance_windows WHERE id = ? AND workspace_id = ?`, id, workspaceID(ctx))
 	if err != nil {
 		return mapSQLiteErr(err)
 	}
@@ -3188,15 +3188,15 @@ func (s *SQLite) DeleteMaintenanceWindow(ctx context.Context, id int64) error {
 // global) so a contract's reason is preferred over a broader one's.
 func (s *SQLite) ActiveMaintenanceWindow(ctx context.Context, monitorID int64, contractID string, at time.Time) (*MaintenanceWindow, error) {
 	w, err := scanSQLiteMaintenanceWindow(s.db.QueryRowContext(ctx,
-		`SELECT id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
+		`SELECT id, workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
 		 FROM maintenance_windows
-		 WHERE start_at <= ? AND end_at > ?
+		 WHERE workspace_id = ? AND start_at <= ? AND end_at > ?
 		   AND (scope = 'global'
 		        OR (scope = 'monitor' AND monitor_id = ?)
 		        OR (scope = 'contract' AND contract_id = ?))
 		 ORDER BY CASE scope WHEN 'contract' THEN 0 WHEN 'monitor' THEN 1 ELSE 2 END, start_at DESC
 		 LIMIT 1`,
-		sqliteTimeString(at), sqliteTimeString(at), monitorID, contractID))
+		workspaceID(ctx), sqliteTimeString(at), sqliteTimeString(at), monitorID, contractID))
 	if errors.Is(err, ErrNotFound) {
 		return nil, nil
 	}

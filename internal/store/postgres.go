@@ -1093,8 +1093,8 @@ func (p *Postgres) CreateRule(ctx context.Context, r *Rule) error {
 		return err
 	}
 	if err := tx.QueryRow(ctx,
-		`INSERT INTO rules (monitor_id, type, params, enabled, runbook_url, response_guidance) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, version`,
-		r.MonitorID, r.Type, jsonOrEmpty(r.Params), r.Enabled, r.RunbookURL, r.ResponseGuidance,
+		`INSERT INTO rules (monitor_id, type, params, enabled, severity, runbook_url, response_guidance) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, version`,
+		r.MonitorID, r.Type, jsonOrEmpty(r.Params), r.Enabled, NormalizedSeverity(r.Severity), r.RunbookURL, r.ResponseGuidance,
 	).Scan(&r.ID, &r.Version); err != nil {
 		return mapErr(err)
 	}
@@ -1127,8 +1127,8 @@ func (p *Postgres) CreateRules(ctx context.Context, rules []*Rule) error {
 	}
 	for _, r := range rules {
 		if err := tx.QueryRow(ctx,
-			`INSERT INTO rules (monitor_id, type, params, enabled, runbook_url, response_guidance) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, version`,
-			r.MonitorID, r.Type, jsonOrEmpty(r.Params), r.Enabled, r.RunbookURL, r.ResponseGuidance,
+			`INSERT INTO rules (monitor_id, type, params, enabled, severity, runbook_url, response_guidance) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, version`,
+			r.MonitorID, r.Type, jsonOrEmpty(r.Params), r.Enabled, NormalizedSeverity(r.Severity), r.RunbookURL, r.ResponseGuidance,
 		).Scan(&r.ID, &r.Version); err != nil {
 			return mapErr(err)
 		}
@@ -1139,10 +1139,10 @@ func (p *Postgres) CreateRules(ctx context.Context, rules []*Rule) error {
 func (p *Postgres) GetRule(ctx context.Context, id int64) (*Rule, error) {
 	var r Rule
 	err := p.pool.QueryRow(ctx,
-		`SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.version, r.runbook_url, r.response_guidance FROM rules r
+		`SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.severity, r.version, r.runbook_url, r.response_guidance FROM rules r
 		   JOIN monitors m ON m.id = r.monitor_id
 		  WHERE r.id = $1 AND m.workspace_id = $2`, id, workspaceID(ctx),
-	).Scan(&r.ID, &r.MonitorID, &r.Type, &r.Params, &r.Enabled, &r.Version, &r.RunbookURL, &r.ResponseGuidance)
+	).Scan(&r.ID, &r.MonitorID, &r.Type, &r.Params, &r.Enabled, &r.Severity, &r.Version, &r.RunbookURL, &r.ResponseGuidance)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -1156,7 +1156,7 @@ func (p *Postgres) ListRules(ctx context.Context, monitorID int64, enabledOnly b
 		// different scopes: the API (one workspace) and the poller's per-monitor
 		// rule loading, which runs under the cross-tenant system scope and would
 		// otherwise find no rules for a monitor outside the default workspace.
-		q := `SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.version, r.runbook_url, r.response_guidance FROM rules r
+		q := `SELECT r.id, r.monitor_id, r.type, r.params, r.enabled, r.severity, r.version, r.runbook_url, r.response_guidance FROM rules r
 		         JOIN monitors m ON m.id = r.monitor_id
 		        WHERE r.monitor_id = $1`
 		args := []any{monitorID}
@@ -1174,7 +1174,7 @@ func (p *Postgres) ListRules(ctx context.Context, monitorID int64, enabledOnly b
 		}
 		page, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Rule, error) {
 			var r Rule
-			err := row.Scan(&r.ID, &r.MonitorID, &r.Type, &r.Params, &r.Enabled, &r.Version, &r.RunbookURL, &r.ResponseGuidance)
+			err := row.Scan(&r.ID, &r.MonitorID, &r.Type, &r.Params, &r.Enabled, &r.Severity, &r.Version, &r.RunbookURL, &r.ResponseGuidance)
 			return r, err
 		})
 		if err != nil {
@@ -1219,21 +1219,21 @@ func (p *Postgres) UpdateRule(ctx context.Context, r *Rule) error {
 	if conditionChanged {
 		if err := tx.QueryRow(ctx,
 			`UPDATE rules
-			    SET type = $2, params = $3, enabled = $4, runbook_url = $5, response_guidance = $6, version = version + 1,
+			    SET type = $2, params = $3, enabled = $4, severity = $5, runbook_url = $6, response_guidance = $7, version = version + 1,
 			        last_alert_at = NULL, suppressed_since_last = 0
 			  WHERE id = $1
 			  RETURNING version`,
-			r.ID, r.Type, newParams, r.Enabled, r.RunbookURL, r.ResponseGuidance,
+			r.ID, r.Type, newParams, r.Enabled, NormalizedSeverity(r.Severity), r.RunbookURL, r.ResponseGuidance,
 		).Scan(&r.Version); err != nil {
 			return mapErr(err)
 		}
 	} else {
 		if err := tx.QueryRow(ctx,
 			`UPDATE rules
-			    SET type = $2, params = $3, enabled = $4, runbook_url = $5, response_guidance = $6, version = version + 1
+			    SET type = $2, params = $3, enabled = $4, severity = $5, runbook_url = $6, response_guidance = $7, version = version + 1
 			  WHERE id = $1
 			  RETURNING version`,
-			r.ID, r.Type, newParams, r.Enabled, r.RunbookURL, r.ResponseGuidance,
+			r.ID, r.Type, newParams, r.Enabled, NormalizedSeverity(r.Severity), r.RunbookURL, r.ResponseGuidance,
 		).Scan(&r.Version); err != nil {
 			return mapErr(err)
 		}
@@ -2994,21 +2994,22 @@ func buildDeliveryAttemptsQuery(alertID int64, status string, ws workspace.ID) (
 // --- maintenance windows ---
 
 func (p *Postgres) CreateMaintenanceWindow(ctx context.Context, w *MaintenanceWindow) error {
+	w.WorkspaceID = string(workspaceID(ctx))
 	return mapErr(p.pool.QueryRow(ctx,
-		`INSERT INTO maintenance_windows (reason, scope, monitor_id, contract_id, start_at, end_at)
-		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-		w.Reason, w.Scope, w.MonitorID, w.ContractID, w.StartAt.UTC(), w.EndAt.UTC(),
+		`INSERT INTO maintenance_windows (workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, created_at`,
+		w.WorkspaceID, w.Reason, w.Scope, w.MonitorID, w.ContractID, w.StartAt.UTC(), w.EndAt.UTC(),
 	).Scan(&w.ID, &w.CreatedAt))
 }
 
 func (p *Postgres) GetMaintenanceWindow(ctx context.Context, id int64) (*MaintenanceWindow, error) {
 	return scanMaintenanceWindow(p.pool.QueryRow(ctx,
-		`SELECT id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
-		 FROM maintenance_windows WHERE id = $1`, id))
+		`SELECT id, workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
+		 FROM maintenance_windows WHERE id = $1 AND workspace_id = $2`, id, workspaceID(ctx)))
 }
 
 func (p *Postgres) ListMaintenanceWindows(ctx context.Context, f MaintenanceWindowFilter) ([]MaintenanceWindow, error) {
-	q := `SELECT id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
+	q := `SELECT id, workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
 		 FROM maintenance_windows WHERE TRUE`
 	args := []any{}
 	n := 0
@@ -3017,6 +3018,7 @@ func (p *Postgres) ListMaintenanceWindows(ctx context.Context, f MaintenanceWind
 		args = append(args, v)
 		return fmt.Sprintf("$%d", n)
 	}
+	q += ` AND workspace_id = ` + arg(workspaceID(ctx))
 	if f.Active || f.Upcoming {
 		at := f.At
 		if at.IsZero() {
@@ -3046,8 +3048,8 @@ func (p *Postgres) UpdateMaintenanceWindow(ctx context.Context, w *MaintenanceWi
 	tag, err := p.pool.Exec(ctx,
 		`UPDATE maintenance_windows
 		 SET reason = $2, scope = $3, monitor_id = $4, contract_id = $5, start_at = $6, end_at = $7
-		 WHERE id = $1`,
-		w.ID, w.Reason, w.Scope, w.MonitorID, w.ContractID, w.StartAt.UTC(), w.EndAt.UTC())
+		 WHERE id = $1 AND workspace_id = $8`,
+		w.ID, w.Reason, w.Scope, w.MonitorID, w.ContractID, w.StartAt.UTC(), w.EndAt.UTC(), workspaceID(ctx))
 	if err != nil {
 		return mapErr(err)
 	}
@@ -3057,14 +3059,10 @@ func (p *Postgres) UpdateMaintenanceWindow(ctx context.Context, w *MaintenanceWi
 	return nil
 }
 
-// DeleteMaintenanceWindow removes one window. It does not go through
-// deleteByID: that helper scopes its delete to the caller's workspace, and
-// maintenance_windows carries no workspace_id. A window's scope is global,
-// monitor or contract — it is instance-level under this model, the same way
-// its listing and its creation are, so the delete matches them rather than
-// inventing a tenancy the rest of the feature does not have.
 func (p *Postgres) DeleteMaintenanceWindow(ctx context.Context, id int64) error {
-	tag, err := p.pool.Exec(ctx, `DELETE FROM maintenance_windows WHERE id = $1`, id)
+	tag, err := p.pool.Exec(ctx,
+		`DELETE FROM maintenance_windows WHERE id = $1 AND workspace_id = $2`,
+		id, workspaceID(ctx))
 	if err != nil {
 		return mapErr(err)
 	}
@@ -3080,14 +3078,14 @@ func (p *Postgres) DeleteMaintenanceWindow(ctx context.Context, id int64) error 
 // global) so a contract's reason is preferred over a broader one's.
 func (p *Postgres) ActiveMaintenanceWindow(ctx context.Context, monitorID int64, contractID string, at time.Time) (*MaintenanceWindow, error) {
 	w, err := scanMaintenanceWindow(p.pool.QueryRow(ctx,
-		`SELECT id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
+		`SELECT id, workspace_id, reason, scope, monitor_id, contract_id, start_at, end_at, created_at
 		 FROM maintenance_windows
-		 WHERE start_at <= $1 AND end_at > $1
+		 WHERE workspace_id = $4 AND start_at <= $1 AND end_at > $1
 		   AND (scope = 'global'
 		        OR (scope = 'monitor' AND monitor_id = $2)
 		        OR (scope = 'contract' AND contract_id = $3))
 		 ORDER BY CASE scope WHEN 'contract' THEN 0 WHEN 'monitor' THEN 1 ELSE 2 END, start_at DESC
-		 LIMIT 1`, at.UTC(), monitorID, contractID))
+		 LIMIT 1`, at.UTC(), monitorID, contractID, workspaceID(ctx)))
 	if errors.Is(err, ErrNotFound) {
 		return nil, nil
 	}
@@ -3167,7 +3165,7 @@ func (p *Postgres) DeleteInhibition(ctx context.Context, sourceRuleID, targetRul
 
 func scanMaintenanceWindow(r rowScanner) (*MaintenanceWindow, error) {
 	var w MaintenanceWindow
-	err := r.Scan(&w.ID, &w.Reason, &w.Scope, &w.MonitorID, &w.ContractID, &w.StartAt, &w.EndAt, &w.CreatedAt)
+	err := r.Scan(&w.ID, &w.WorkspaceID, &w.Reason, &w.Scope, &w.MonitorID, &w.ContractID, &w.StartAt, &w.EndAt, &w.CreatedAt)
 	if err != nil {
 		return nil, mapErr(err)
 	}
