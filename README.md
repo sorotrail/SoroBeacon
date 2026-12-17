@@ -274,6 +274,20 @@ docker compose up -d --scale sorobeacon=2
   session-pooled PgBouncer; in transaction pooling mode the lock cannot be
   held. Followers then never promote, and no instance polls.
 
+### Deployment example
+
+A minimal production deployment with Docker Compose:
+
+```sh
+# Start Postgres and SoroBeacon (single poller instance)
+docker compose up --build -d
+
+# Scale to two replicas for high availability (one poller, one follower)
+docker compose up -d --scale sorobeacon=2
+```
+
+Visit `http://localhost:8080` to access the dashboard and manage monitors.
+
 ### SQLite: a single node, no election
 
 A `sqlite://` `DATABASE_URL` is single-node by construction: one file on one
@@ -282,6 +296,16 @@ unconditionally and `GET /api/v1/health` reports `"leader": true` with
 `"leader_election": false`. Do not point several instances at one SQLite file —
 use Postgres when you want more than one. See
 [capacity and scaling](docs/operations/scaling.md).
+
+**Example:** Start a standalone instance with SQLite and no external services:
+
+```sh
+cp .env.example .env   # edit DATABASE_URL=sqlite:///var/lib/sorobeacon/sorobeacon.db
+make build
+set -a; . ./.env; set +a; ./bin/sorobeacon
+# Then verify it's up:
+curl -s localhost:8080/api/v1/health
+```
 
 ## HTTP API
 

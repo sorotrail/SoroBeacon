@@ -9,7 +9,12 @@ import (
 	"github.com/sorotrail/sorobeacon/internal/store"
 )
 
-// Standard taxonomy of stable, machine-readable error codes.
+// Package apierr provides a stable, machine-readable error taxonomy for HTTP,
+// gRPC, and REST/GraphQL surfaces. It defines error codes, classifies errors
+// into classified results, and maps between HTTP status codes and gRPC codes.
+//
+// The full taxonomy and classification logic is documented in the code comments
+// below.
 const (
 	CodeNotFound           = "NOT_FOUND"
 	CodeAlreadyExists      = "ALREADY_EXISTS"

@@ -38,6 +38,9 @@ type RuleResourceModel struct {
 	Enabled   types.Bool   `tfsdk:"enabled"`
 }
 
+// NewRuleResource returns a new, unconfigured RuleResource for the sorobeacon_rule
+// resource. The provider registers it as a resource factory, and the API client
+// is attached later by Configure.
 func NewRuleResource() resource.Resource {
 	return &RuleResource{}
 }

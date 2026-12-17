@@ -17,10 +17,18 @@ import (
 var _ resource.Resource = (*MonitorResource)(nil)
 var _ resource.ResourceWithImportState = (*MonitorResource)(nil)
 
+// MonitorResource implements the sorobeacon_monitor Terraform resource, which
+// creates, reads, updates, deletes, and imports a SoroBeacon monitor through the
+// SoroBeacon HTTP API. Configure supplies the API client it uses.
 type MonitorResource struct {
 	client *apiClient
 }
 
+// MonitorResourceModel is the Terraform state and plan model of the
+// sorobeacon_monitor resource. Each field maps to a schema attribute through its
+// tfsdk tag: the monitor's numeric id, its display name, the Soroban contract
+// addresses it watches, whether it is enabled, and the notification channel ids
+// that receive its alerts.
 type MonitorResourceModel struct {
 	ID          types.Int64  `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
