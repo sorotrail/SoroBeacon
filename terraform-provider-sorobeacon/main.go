@@ -1,5 +1,6 @@
-// Terraform provider for SoroBeacon: manage monitors, rules and channels as
-// code. See the README for the channel-secret-handling decision.
+// Package main provides the Terraform provider for SoroBeacon: manage monitors,
+// rules and channels as code. See the README for the channel-secret-handling
+// decision.
 package main
 
 import (
