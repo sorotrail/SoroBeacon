@@ -804,6 +804,8 @@ type MonitorConnection struct {
 	PageInfo PageInfo
 }
 
+// MonitorEdge is a pagination wrapper that pairs a Monitor node with its
+// opaque cursor, as required by the GraphQL Connections spec (RFC:cursor-connections).
 type MonitorEdge struct {
 	Node   *Monitor
 	Cursor string
@@ -839,6 +841,8 @@ type ResolverRoot interface {
 	Rule() RuleResolver
 }
 
+// QueryResolver defines the resolver methods for all top-level GraphQL query
+// fields. Each method maps to a query field declared in the GraphQL schema.
 type QueryResolver interface {
 	Monitor(ctx context.Context, id string) (*Monitor, error)
 	Monitors(ctx context.Context, enabled *bool, limit *int, cursor *string, query *string, sort *MonitorSort) (*MonitorConnection, error)
@@ -859,6 +863,9 @@ type AlertResolver interface {
 
 type ChannelResolver interface{}
 
+// RuleResolver defines the resolver methods for the Rule GraphQL type.
+// It is currently a marker interface; field resolvers are added here as the
+// Rule type gains computed or joined fields in the schema.
 type RuleResolver interface{}
 
 // toMonitor converts store.Monitor to GraphQL Monitor
