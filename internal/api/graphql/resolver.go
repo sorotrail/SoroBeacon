@@ -753,6 +753,8 @@ type Rule struct {
 	Severity  Severity
 }
 
+// Channel represents a notification channel configuration, including its type,
+// routing parameters, digest settings, and minimum severity filter.
 type Channel struct {
 	ID                string
 	Name              string
@@ -764,6 +766,8 @@ type Channel struct {
 	CreatedAt         DateTime
 }
 
+// Alert represents a triggered alert event, linking a monitor rule to its
+// on-chain ledger event with severity, timing, and optional retraction metadata.
 type Alert struct {
 	ID                 string
 	MonitorID          string
@@ -778,6 +782,8 @@ type Alert struct {
 	InhibitedByRuleID  *string
 }
 
+// Stats holds aggregate counts and timing information describing the current
+// state of monitors, rules, channels, and recent alert activity.
 type Stats struct {
 	Monitors      int
 	Rules         int
