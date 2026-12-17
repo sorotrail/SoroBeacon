@@ -72,6 +72,8 @@ const MaxChannelConfigBytes int = 64 << 10
 // MaxTemplateBytes is the upper bound on a notification template or template body (32 KiB).
 const MaxTemplateBytes int = 32 << 10
 
+// Server is the HTTP API server that exposes alert monitoring, rule management,
+// and notification channel configuration for the SoroBeacon service.
 type Server struct {
 	// paging propagates local acknowledgements to external paging providers;
 	// nil-safe.
