@@ -19,10 +19,17 @@ import (
 var _ resource.Resource = (*RuleResource)(nil)
 var _ resource.ResourceWithImportState = (*RuleResource)(nil)
 
+// RuleResource implements the sorobeacon_rule Terraform resource, which creates,
+// reads, updates, deletes, and imports a rule on a SoroBeacon monitor through the
+// SoroBeacon HTTP API. Configure supplies the API client it uses.
 type RuleResource struct {
 	client *apiClient
 }
 
+// RuleResourceModel is the Terraform state and plan model of the sorobeacon_rule
+// resource. Each field maps to a schema attribute through its tfsdk tag: the
+// rule's numeric id, the parent monitor id, the rule type, its parameters as a
+// JSON string, and whether the rule is enabled.
 type RuleResourceModel struct {
 	ID        types.Int64  `tfsdk:"id"`
 	MonitorID types.Int64  `tfsdk:"monitor_id"`
