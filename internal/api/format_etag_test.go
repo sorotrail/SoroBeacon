@@ -33,6 +33,11 @@ func TestFormatETag(t *testing.T) {
 		{name: "another query", ws: "acme", path: "/api/v1/monitors", query: "limit=20", changeKey: "change-1"},
 		{name: "another change key", ws: "acme", path: "/api/v1/monitors", query: "limit=10", changeKey: "change-2"},
 		{name: "all empty", ws: "", path: "", query: "", changeKey: ""},
+		// Edge cases
+		{name: "empty workspace", ws: "", path: "/api/v1/monitors", query: "limit=10", changeKey: "change-1"},
+		{name: "empty path", ws: "acme", path: "", query: "limit=10", changeKey: "change-1"},
+		{name: "empty query", ws: "acme", path: "/api/v1/monitors", query: "", changeKey: "change-1"},
+		{name: "empty change key", ws: "acme", path: "/api/v1/monitors", query: "limit=10", changeKey: ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
