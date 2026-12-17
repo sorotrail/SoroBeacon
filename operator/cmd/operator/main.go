@@ -1,5 +1,6 @@
-// Command operator reconciles Channel custom resources against a SoroBeacon
-// instance. It polls rather than watches (see docs/operator.md).
+// Package operator/cmd/operator provides the command-line tool for reconciling
+// Channel custom resources against a SoroBeacon instance. It polls rather than
+// watches (see docs/operator.md).
 package main
 
 import (
