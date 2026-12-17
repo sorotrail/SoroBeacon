@@ -64,6 +64,47 @@ func TestNormalizeAndHashDocument(t *testing.T) {
 	assert.Contains(t, err.Error(), "operation hash mismatch")
 }
 
+func TestNormalizeAndHashDocumentEdgeCases(t *testing.T) {
+	cases := []struct {
+		name     string
+		doc      string
+		wantErr  bool
+	}{
+		{
+			name: "empty input",
+			doc:  "",
+			wantErr: true,
+		},
+		{
+			name: "whitespace-only input",
+			doc:  "   \n\t  ",
+			wantErr: true,
+		},
+		{
+			name: "single field",
+			doc:  "{foo}",
+			wantErr: false,
+		},
+		{
+			name: "nested selections",
+			doc:  "{a { b { c } } }",
+			wantErr: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			norm, err := NormalizeDocument(tc.doc)
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			_ = norm
+		})
+	}
+}
+
 func TestPersistedOperationUnknownIdentifier(t *testing.T) {
 	_, st := newTestResolver(t)
 	r := NewResolver(st, discardLogger())

@@ -371,6 +371,10 @@ func streamAlertsHandler(srv any, stream grpc.ServerStream) error {
 
 // --- service implementation ---
 
+// GetMonitor returns a single monitor by ID.
+// It is a read-only unary RPC that fetches a monitor for the caller's workspace.
+// The caller must provide an Authorization: Bearer token (or use mTLS) if API_TOKEN
+// is set; otherwise the endpoint is unauthenticated.
 func (s *Server) GetMonitor(ctx context.Context, req *GetMonitorRequest) (*MonitorProto, error) {
 	m, err := s.store.GetMonitor(ctx, req.ID)
 	if err != nil {
