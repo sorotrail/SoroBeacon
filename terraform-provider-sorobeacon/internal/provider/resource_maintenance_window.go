@@ -21,6 +21,11 @@ type MaintenanceWindowResource struct {
 	client *apiClient
 }
 
+// MaintenanceWindowResourceModel is the Terraform state and plan model of the
+// sorobeacon_maintenance_window resource. Each field maps to a schema attribute
+// through its tfsdk tag: the window's numeric id, the human-readable reason, the
+// scope (global, monitor, or contract), the optional target monitor or contract,
+// and the RFC3339 start and end times of the window.
 type MaintenanceWindowResourceModel struct {
 	ID         types.Int64  `tfsdk:"id"`
 	Reason     types.String `tfsdk:"reason"`
@@ -31,6 +36,9 @@ type MaintenanceWindowResourceModel struct {
 	EndAt      types.String `tfsdk:"end_at"`
 }
 
+// NewMaintenanceWindowResource returns a new, unconfigured MaintenanceWindowResource
+// for the sorobeacon_maintenance_window resource. The provider registers it as a
+// resource factory, and the API client is attached later by Configure.
 func NewMaintenanceWindowResource() resource.Resource {
 	return &MaintenanceWindowResource{}
 }
