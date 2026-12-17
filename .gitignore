@@ -7,3 +7,7 @@ coverage.out
 # directory so a local `npm install` is never committed by accident.
 node_modules/
 /sorobeacon
+
+# Python bytecode (written when the Python client example runs)
+__pycache__/
+*.pyc
