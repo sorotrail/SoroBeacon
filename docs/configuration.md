@@ -542,7 +542,7 @@ Optional HTTP JSON context fetched for an alert as it is created, before deliver
 
 | Variable | Type | Default | Required | What it does |
 | --- | --- | --- | --- | --- |
-| `LOG_LEVEL` | enum | `info` | optional | Minimum `log/slog` level: `debug` \| `info` \| `warn` (or `warning`) \| `error`. Logs are structured JSON on stdout. |
+| `LOG_LEVEL` | enum | `info` | optional | Minimum `log/slog` level: `debug` \| `info` \| `warn` (or `warning`) \| `error`. Logs are structured JSON on stdout. Example: `LOG_LEVEL=debug`. |
 
 ## Tracing (OpenTelemetry)
 

@@ -197,6 +197,12 @@ per-dependency detail). `/api/v1/version` reports the version, commit and
 build date baked in at compile time. Every response carries an
 `X-Request-ID` correlation header, echoed in error bodies and log lines.
 
+For example, scrape the Prometheus metrics locally:
+
+```sh
+curl -s http://localhost:8080/metrics | grep sorobeacon_
+```
+
 **Distributed tracing** answers the per-alert question metrics cannot: when
 an alert was late, which stage was slow? With `OTLP_ENDPOINT` set, one
 OTLP/HTTP trace per poll cycle spans the whole path — `poller.poll` →

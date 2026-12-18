@@ -18,6 +18,8 @@ type decompressReadCloser struct {
 	decompressor io.Closer
 }
 
+// Close closes the decompressor (if any) and the underlying request body,
+// returning the first error encountered.
 func (d *decompressReadCloser) Close() error {
 	var err1 error
 	if d.decompressor != nil {
