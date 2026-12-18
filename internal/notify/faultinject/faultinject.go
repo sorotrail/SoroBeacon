@@ -310,6 +310,9 @@ type HTTP2FaultyTransport struct {
 	gen  *Generator
 }
 
+// NewHTTP2FaultyTransport returns an HTTP2FaultyTransport that wraps base and
+// uses gen to inject faults into outgoing HTTP/2 requests. If base is nil,
+// a default http.Transport is used.
 func NewHTTP2FaultyTransport(base http.RoundTripper, gen *Generator) *HTTP2FaultyTransport {
 	if base == nil {
 		base = &http.Transport{}
