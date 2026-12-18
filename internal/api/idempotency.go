@@ -391,6 +391,8 @@ func (r *idempotencyResponseRecorder) Write(b []byte) (int, error) {
 	return r.ResponseWriter.Write(b)
 }
 
+// Flush forwards to the underlying ResponseWriter if it implements
+// http.Flusher, and is a no-op otherwise, so streamed responses can flush.
 func (r *idempotencyResponseRecorder) Flush() {
 	if f, ok := r.ResponseWriter.(http.Flusher); ok {
 		f.Flush()

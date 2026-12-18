@@ -151,6 +151,19 @@ as the single-endpoint case; never set both.
   without an intermediate indexer. This mode is useful when you operate your
   own Horizon instance or have access to one with sufficient retention.
 
+For example, assuming `DATABASE_URL` is set as in the Quickstart above:
+
+```sh
+# rpc (default): poll the Stellar RPC directly
+SOURCE_MODE=rpc ./bin/sorobeacon
+
+# sorotrail: read events from a SoroTrail indexer (SOROTRAIL_URL is required)
+SOURCE_MODE=sorotrail SOROTRAIL_URL=http://localhost:8081 ./bin/sorobeacon
+
+# horizon: read events from Horizon (HORIZON_URL is required)
+SOURCE_MODE=horizon HORIZON_URL=https://horizon-testnet.stellar.org ./bin/sorobeacon
+```
+
 **Differences between modes:**
 
 | Aspect | `rpc` | `sorotrail` | `horizon` |
