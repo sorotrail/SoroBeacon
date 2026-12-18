@@ -42,6 +42,9 @@ type SecretRef struct {
 	Key       string `json:"key"`
 }
 
+// ChannelSpec is the desired state of a SoroBeacon channel as declared in
+// the custom resource. Reconcile reads it, translates it into a ChannelBody,
+// and keeps the live channel in sync with it.
 type ChannelSpec struct {
 	// Name is the SoroBeacon channel name; defaults to metadata.name.
 	Name        string         `json:"name,omitempty"`
