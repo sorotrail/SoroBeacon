@@ -15,6 +15,7 @@ type MonitorDataSource struct {
 	client *apiClient
 }
 
+// MonitorDataSourceModel is the Terraform schema model for a monitor read by the sorobeacon_monitor data source.
 type MonitorDataSourceModel struct {
 	ID          types.Int64  `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
