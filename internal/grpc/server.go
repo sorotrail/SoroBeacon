@@ -234,6 +234,8 @@ type MonitorServiceServer interface {
 type AlertStream interface {
 	// Send writes one alert to the client stream.
 	Send(*AlertProto) error
+	// Context returns the stream's context, which carries the authenticated
+	// workspace and is cancelled when the client disconnects.
 	Context() context.Context
 }
 
