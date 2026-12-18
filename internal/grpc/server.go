@@ -271,6 +271,8 @@ type ListMonitorsRequest struct {
 	Cursor      int64
 }
 
+// ListMonitorsResponse is the response message for the ListMonitors RPC call,
+// carrying the page of monitor records that match the request criteria.
 type ListMonitorsResponse struct {
 	Monitors []*MonitorProto
 }
@@ -284,6 +286,9 @@ type MonitorProto struct {
 	ChannelIDs  []int64
 }
 
+// ListAlertsRequest holds the parameters for a ListAlerts RPC call, allowing
+// callers to filter alerts by monitor and rule, and to page through results
+// using a limit and cursor.
 type ListAlertsRequest struct {
 	MonitorID int64
 	RuleID    int64
@@ -291,10 +296,16 @@ type ListAlertsRequest struct {
 	Cursor    int64
 }
 
+// ListAlertsResponse is the response message for the ListAlerts RPC call,
+// carrying the page of alert records that match the request criteria.
 type ListAlertsResponse struct {
 	Alerts []*AlertProto
 }
 
+// AlertProto is the wire representation of an alert, used in gRPC responses.
+// It carries the alert's unique ID, the monitor and rule that produced it, the
+// associated on-chain event identifier, the raw event payload, and the wall-clock
+// time at which the alert was recorded.
 type AlertProto struct {
 	ID        int64
 	MonitorID int64
