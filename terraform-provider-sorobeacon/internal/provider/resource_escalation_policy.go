@@ -18,21 +18,25 @@ import (
 var _ resource.Resource = (*EscalationPolicyResource)(nil)
 var _ resource.ResourceWithImportState = (*EscalationPolicyResource)(nil)
 
+// EscalationPolicyResource manages escalation policies for SoroBeacon monitors.
 type EscalationPolicyResource struct {
 	client *apiClient
 }
 
+// EscalationStepModel describes an escalation step in a policy.
 type EscalationStepModel struct {
 	Delay      types.String `tfsdk:"delay"`
 	ChannelIDs types.List   `tfsdk:"channel_ids"`
 }
 
+// EscalationPolicyResourceModel describes the Terraform model for an escalation policy.
 type EscalationPolicyResourceModel struct {
 	ID        types.Int64           `tfsdk:"id"`
 	MonitorID types.Int64           `tfsdk:"monitor_id"`
 	Steps     []EscalationStepModel `tfsdk:"steps"`
 }
 
+// NewEscalationPolicyResource creates a new escalation policy resource.
 func NewEscalationPolicyResource() resource.Resource {
 	return &EscalationPolicyResource{}
 }
