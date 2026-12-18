@@ -116,6 +116,58 @@ func TestFlappingDetector(t *testing.T) {
 	})
 }
 
+func TestNewFlappingDetectorConfigNormalization(t *testing.T) {
+	tests := []struct {
+		name   string
+		config FlappingConfig
+		want   FlappingConfig
+	}{
+		{
+			name:   "empty config falls back to all defaults",
+			config: FlappingConfig{},
+			want: FlappingConfig{
+				Episodes:   DefaultFlappingEpisodes,
+				Window:     DefaultFlappingWindow,
+				QuietAfter: DefaultFlappingQuietAfter,
+			},
+		},
+		{
+			name: "smallest positive boundary values are preserved",
+			config: FlappingConfig{
+				Episodes:   1,
+				Window:     time.Nanosecond,
+				QuietAfter: time.Nanosecond,
+			},
+			want: FlappingConfig{
+				Episodes:   1,
+				Window:     time.Nanosecond,
+				QuietAfter: time.Nanosecond,
+			},
+		},
+		{
+			name: "non-positive fields fall back independently and valid fields are preserved",
+			config: FlappingConfig{
+				Episodes:   -2,
+				Window:     5 * time.Minute,
+				QuietAfter: -time.Second,
+			},
+			want: FlappingConfig{
+				Episodes:   DefaultFlappingEpisodes,
+				Window:     5 * time.Minute,
+				QuietAfter: DefaultFlappingQuietAfter,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			detector := NewFlappingDetector(tt.config)
+			require.NotNil(t, detector)
+			assert.Equal(t, tt.want, detector.Config())
+		})
+	}
+}
+
 func openTestSQLiteForLifecycle(t *testing.T) *store.SQLite {
 	t.Helper()
 	resolutionMu.Lock()
