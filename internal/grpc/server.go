@@ -267,6 +267,9 @@ type GetMonitorRequest struct {
 	ID int64
 }
 
+// ListMonitorsRequest holds the parameters for a ListMonitors gRPC request,
+// including optional filtering by enabled state, a page size limit, and a
+// pagination cursor.
 type ListMonitorsRequest struct {
 	EnabledOnly bool
 	Limit       int32
