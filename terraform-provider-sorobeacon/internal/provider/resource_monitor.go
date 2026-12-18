@@ -37,6 +37,9 @@ type MonitorResourceModel struct {
 	ChannelIDs  types.List   `tfsdk:"channel_ids"`
 }
 
+// NewMonitorResource returns a new, unconfigured MonitorResource for the
+// sorobeacon_monitor resource. The provider registers it as a resource factory,
+// and the API client is attached later by Configure.
 func NewMonitorResource() resource.Resource {
 	return &MonitorResource{}
 }
