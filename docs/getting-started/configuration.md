@@ -29,7 +29,7 @@ The file is a convenience for operators; do not put secrets in it unless you hav
 | --- | --- | --- |
 | `SOURCE_MODE` | `rpc` | `rpc` (standalone: poll the RPC), `sorotrail` (upstream: read a SoroTrail indexer), or `horizon` (read a Horizon server). Example: `SOURCE_MODE=sorotrail`. |
 | `SOROTRAIL_URL` | — | SoroTrail indexer base URL. Required when `SOURCE_MODE=sorotrail`. |
-| `NETWORK` | `testnet` | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the network preset (RPC endpoint + passphrase). |
+| `NETWORK` | `testnet` | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the network preset (RPC endpoint + passphrase). Example: `NETWORK=mainnet`. |
 | `NETWORKS` | — (only `NETWORK`) | Comma-separated chains to poll from one instance, primary first. Later chains read suffixed variables (`RPC_URLS_MAINNET`, `NETWORK_PASSPHRASE_MAINNET`). Monitors belong to one chain, fixed at creation. See [Polling several networks](../configuration.md#polling-several-networks). |
 | `RPC_URL` | per `NETWORK` | Stellar RPC endpoint (JSON-RPC 2.0). Overrides the preset. |
 | `RPC_URLS` | — (uses `RPC_URL`) | Ordered, comma-separated RPC endpoints to fail over between. Takes priority over `RPC_URL` when set. Every endpoint must be on the configured network or startup fails. |
