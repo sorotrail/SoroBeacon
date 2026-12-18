@@ -232,6 +232,7 @@ type MonitorServiceServer interface {
 
 // AlertStream is the server-side streaming interface for StreamAlerts.
 type AlertStream interface {
+	// Send writes one alert to the client stream.
 	Send(*AlertProto) error
 	Context() context.Context
 }
@@ -353,6 +354,7 @@ type streamAlertsStream struct {
 	grpc.ServerStream
 }
 
+// Send writes one alert to the client stream.
 func (s *streamAlertsStream) Send(m *AlertProto) error {
 	return s.SendMsg(m)
 }
@@ -384,6 +386,8 @@ func (s *Server) GetMonitor(ctx context.Context, req *GetMonitorRequest) (*Monit
 	return monitorToProto(m), nil
 }
 
+// ListMonitors returns one page of monitors for the caller's workspace,
+// optionally filtered to enabled monitors and paginated by cursor (req.Cursor is the last ID seen).
 func (s *Server) ListMonitors(ctx context.Context, req *ListMonitorsRequest) (*ListMonitorsResponse, error) {
 	limit := int(req.Limit)
 	if limit <= 0 || limit > 500 {
