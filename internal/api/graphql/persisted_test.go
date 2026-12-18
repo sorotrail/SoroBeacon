@@ -90,6 +90,32 @@ func TestNormalizeAndHashDocumentEdgeCases(t *testing.T) {
 			doc:  "{a { b { c } } }",
 			wantErr: false,
 		},
+		{
+			name: "ad-hoc query with allowlist mode",
+			doc:  `query Foo { bar }`,
+			wantErr: false,
+		},
+		{
+			name: "query with variables",
+			doc:  `query Bar($x: String) { baz(x: $x) }`,
+			wantErr: false,
+		},
+		{
+			name: "query with aliases and comments",
+			doc:  `
+				# inline comment
+				query Baz {
+					# block comment
+					qux @skip(if: true) @include(if: false)
+				}
+			`,
+			wantErr: false,
+		},
+		{
+			name: "inline fragment",
+			doc:  `query WithFragment { ... on Type { field1 field2 } }`,
+			wantErr: false,
+		},
 	}
 
 	for _, tc := range cases {
