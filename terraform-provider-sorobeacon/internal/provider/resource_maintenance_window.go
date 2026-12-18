@@ -17,6 +17,7 @@ import (
 var _ resource.Resource = (*MaintenanceWindowResource)(nil)
 var _ resource.ResourceWithImportState = (*MaintenanceWindowResource)(nil)
 
+// MaintenanceWindowResource manages a SoroBeacon maintenance window.
 type MaintenanceWindowResource struct {
 	client *apiClient
 }

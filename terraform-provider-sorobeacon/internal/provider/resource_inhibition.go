@@ -19,10 +19,13 @@ import (
 var _ resource.Resource = (*InhibitionResource)(nil)
 var _ resource.ResourceWithImportState = (*InhibitionResource)(nil)
 
+// InhibitionResource manages an alert inhibition relationship between two rules.
 type InhibitionResource struct {
 	client *apiClient
 }
 
+// InhibitionResourceModel is the Terraform state and plan model of the
+// sorobeacon_inhibition resource.
 type InhibitionResourceModel struct {
 	ID                  types.String `tfsdk:"id"`
 	SourceRuleID        types.Int64  `tfsdk:"source_rule_id"`
@@ -30,6 +33,7 @@ type InhibitionResourceModel struct {
 	FiringWindowSeconds types.Int64  `tfsdk:"firing_window_seconds"`
 }
 
+// NewInhibitionResource returns a new, unconfigured InhibitionResource.
 func NewInhibitionResource() resource.Resource {
 	return &InhibitionResource{}
 }
