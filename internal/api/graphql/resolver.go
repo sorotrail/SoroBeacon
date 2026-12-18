@@ -815,6 +815,8 @@ type MonitorEdge struct {
 	Cursor string
 }
 
+// AlertConnection is a paginated list of Alert nodes returned by the
+// GraphQL Alerts query, following the Relay connection specification.
 type AlertConnection struct {
 	Edges    []AlertEdge
 	PageInfo PageInfo
