@@ -794,11 +794,15 @@ type Stats struct {
 	LastPollAt    *DateTime
 }
 
+// AlertDayCount holds the number of alerts that fired on a given calendar day,
+// used to build the alert-series histogram in the GraphQL API.
 type AlertDayCount struct {
 	Day   string
 	Count int
 }
 
+// MonitorConnection is a paginated list of Monitor nodes returned by the
+// GraphQL Monitors query, following the Relay connection specification.
 type MonitorConnection struct {
 	Edges    []MonitorEdge
 	PageInfo PageInfo
@@ -861,6 +865,7 @@ type AlertResolver interface {
 	InhibitedByRule(ctx context.Context, obj *Alert) (*Rule, error)
 }
 
+// ChannelResolver defines the resolver methods for the Channel GraphQL type.
 type ChannelResolver interface{}
 
 // RuleResolver defines the resolver methods for the Rule GraphQL type.

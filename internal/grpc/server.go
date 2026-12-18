@@ -259,6 +259,8 @@ var monitorServiceDesc = grpc.ServiceDesc{
 
 // --- message types ---
 
+// GetMonitorRequest holds the parameters for a GetMonitor RPC call, identifying
+// the monitor to retrieve by its unique ID.
 type GetMonitorRequest struct {
 	ID int64
 }
