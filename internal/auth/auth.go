@@ -88,6 +88,11 @@ type sessionInfo struct {
 	mappingVersion uint64
 }
 
+// Authenticator verifies bearer tokens and manages dashboard sessions.
+// Build one with New or NewBound; the zero value is not usable. A nil
+// *Authenticator is treated as "no authentication configured" by the HTTP
+// middleware, preserving the previous open behaviour for servers that do not
+// call WithAuth.
 type Authenticator struct {
 	// digests are SHA-256 hashes of the configured tokens. Tokens are
 	// hashed once at construction so Verify compares fixed-width values:
