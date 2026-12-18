@@ -277,6 +277,10 @@ type ListMonitorsResponse struct {
 	Monitors []*MonitorProto
 }
 
+// MonitorProto is the wire representation of a monitor, used in gRPC responses.
+// It carries the monitor's unique ID, display name, the set of contract IDs it
+// watches, whether it is currently active, and the wall-clock time at which it
+// was created.
 type MonitorProto struct {
 	ID          int64
 	Name        string
@@ -315,6 +319,8 @@ type AlertProto struct {
 	CreatedAt time.Time
 }
 
+// StreamAlertsRequest is the request message for the StreamAlerts RPC call.
+// It identifies the monitor whose alerts should be streamed by its unique ID.
 type StreamAlertsRequest struct {
 	MonitorID int64
 }
