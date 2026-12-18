@@ -321,7 +321,7 @@ which network it is on and **refuses to start on a mismatch**.
 
 | Variable | Type | Default | Required | What it does |
 | --- | --- | --- | --- | --- |
-| `SOURCE_MODE` | enum | `rpc` | optional | `rpc` — poll a Stellar RPC node (standalone). `sorotrail` — read a [SoroTrail](https://github.com/sorotrail/SoroTrail) indexer (upstream). `horizon` — read contract events from a Horizon server. Any other value is a startup error. |
+| `SOURCE_MODE` | enum | `rpc` | optional | `rpc` — poll a Stellar RPC node (standalone). `sorotrail` — read a [SoroTrail](https://github.com/sorotrail/SoroTrail) indexer (upstream). `horizon` — read contract events from a Horizon server. Any other value is a startup error. Example: `SOURCE_MODE=sorotrail`. |
 | `SOROTRAIL_URL` | URL string | _(none)_ | **required when `SOURCE_MODE=sorotrail`**; ignored in `rpc` mode | Base URL of the SoroTrail indexer. Load fails if this is empty in sorotrail mode. |
 | `HORIZON_URL` | URL string | _(none)_ | **required when `SOURCE_MODE=horizon`**; ignored otherwise | Base URL of the Horizon server when `SOURCE_MODE=horizon`. |
 | `NETWORK` | enum | `testnet` | optional | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the preset RPC endpoint and passphrase. |
