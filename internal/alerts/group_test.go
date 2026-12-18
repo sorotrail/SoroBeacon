@@ -2,6 +2,7 @@ package alerts
 
 import (
 	"fmt"
+	"math"
 	"testing"
 	"time"
 )
@@ -75,6 +76,65 @@ func ExampleMakeGroupKey() {
 	key := MakeGroupKey(42, 7, "contract-a")
 	fmt.Println(key.String())
 	// Output: 42:7:contract-a
+}
+
+// TestMakeGroupKey covers the happy path plus edge cases: empty input,
+// boundary (maximum int64) values, and invalid/negative IDs. MakeGroupKey
+// performs no validation, so edge-case inputs are stored — and rendered by
+// String — exactly as given.
+func TestMakeGroupKey(t *testing.T) {
+	tests := []struct {
+		name       string
+		monitorID  int64
+		ruleID     int64
+		contractID string
+		want       GroupKey
+		wantString string
+	}{
+		{
+			name:       "happy path",
+			monitorID:  42,
+			ruleID:     7,
+			contractID: "contract-a",
+			want:       GroupKey{MonitorID: 42, RuleID: 7, ContractID: "contract-a"},
+			wantString: "42:7:contract-a",
+		},
+		{
+			name:       "empty input",
+			monitorID:  0,
+			ruleID:     0,
+			contractID: "",
+			want:       GroupKey{MonitorID: 0, RuleID: 0, ContractID: ""},
+			wantString: "0:0:",
+		},
+		{
+			name:       "boundary values",
+			monitorID:  math.MaxInt64,
+			ruleID:     math.MaxInt64,
+			contractID: "contract-max",
+			want:       GroupKey{MonitorID: math.MaxInt64, RuleID: math.MaxInt64, ContractID: "contract-max"},
+			wantString: "9223372036854775807:9223372036854775807:contract-max",
+		},
+		{
+			name:       "invalid negative and minimum values pass through unchanged",
+			monitorID:  math.MinInt64,
+			ruleID:     -1,
+			contractID: "",
+			want:       GroupKey{MonitorID: math.MinInt64, RuleID: -1, ContractID: ""},
+			wantString: "-9223372036854775808:-1:",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := MakeGroupKey(tt.monitorID, tt.ruleID, tt.contractID)
+			if got != tt.want {
+				t.Errorf("MakeGroupKey(%d, %d, %q) = %+v, want %+v", tt.monitorID, tt.ruleID, tt.contractID, got, tt.want)
+			}
+			if gotString := got.String(); gotString != tt.wantString {
+				t.Errorf("MakeGroupKey(%d, %d, %q).String() = %q, want %q", tt.monitorID, tt.ruleID, tt.contractID, gotString, tt.wantString)
+			}
+		})
+	}
 }
 
 func TestGroupKeyString(t *testing.T) {

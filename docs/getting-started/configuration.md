@@ -53,10 +53,9 @@ The file is a convenience for operators; do not put secrets in it unless you hav
 | `OIDC_LOGIN_STATE_TTL` | `10m` | How long an unfinished login (browser off at the provider) stays completable. Must be greater than 0. |
 | `CONFIG_ENCRYPTION_KEY` | unset (encryption off) | Base64 AES-GCM key that encrypts each channel's `config` at rest. Must decode to 16, 24 or 32 bytes (32 recommended); validated at startup. Generate with `openssl rand -base64 32`. Unset keeps plaintext and logs one startup warning. |
 | `POLL_INTERVAL` | `5s` | How often the poller calls `getEvents`. Minimum `1s`. |
-| `HTTP_ADDR` | `:8080` | Listen address (`host:port`) for the API and dashboard. Empty host means all interfaces. Validated at load. |
+| `HTTP_ADDR` | `:8080` | Listen address (`host:port`) for the HTTP API and dashboard (and `/metrics`). Empty host (`:8080`) means all interfaces; validated at load as `host:port` with a numeric port `0`–`65535`. Example: `HTTP_ADDR=127.0.0.1:9090` binds on loopback only. |
 | `MONITOR_SILENT_AFTER` | `24h` | How long since `last_matched_at` (event ledger close time) before the monitors list marks a monitor silent. |
 | `SHUTDOWN_GRACE_PERIOD` | `30s` | How long to wait for in-flight alert deliveries to finish once the process is asked to stop, before they are persisted as retries. Must be greater than 0. |
-| `HTTP_ADDR` | `:8080` | Listen address for the API and dashboard. |
 | `LOG_LEVEL` | `info` | `debug` \| `info` \| `warn` \| `error` (structured JSON via `log/slog`). |
 | `READYZ_LAG_THRESHOLD` | `0` (disabled) | Fail `/readyz` when poller ledger lag (chain tip minus last processed ledger) exceeds this. Unset or `0` leaves existing probes unchanged. |
 | `HEARTBEAT_URL` | unset (off) | External dead-man's switch: while ingest is demonstrably healthy the leader pings this URL (once per `HEARTBEAT_INTERVAL`, default `1m`); the external service alerts when the pings stop. The URL is a credential and is never logged. Must be longer than `POLL_INTERVAL`. |
