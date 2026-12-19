@@ -163,6 +163,88 @@ func TestValidateRunbookURL(t *testing.T) {
 	}
 }
 
+func TestValidateResponseGuidance(t *testing.T) {
+	atMaxLen := strings.Repeat("a", rules.MaxResponseGuidanceLen)
+
+	tests := []struct {
+		name        string
+		raw         string
+		want        string
+		wantErr     bool
+		errContains string
+	}{
+		{
+			name: "empty string is valid",
+			raw:  "",
+			want: "",
+		},
+		{
+			name: "whitespace only is valid",
+			raw:  "   ",
+			want: "",
+		},
+		{
+			name: "valid note is trimmed",
+			raw:  "  Confirm the sender is known.  ",
+			want: "Confirm the sender is known.",
+		},
+		{
+			name: "CRLF line endings are normalized",
+			raw:  "line one\r\nline two\r\n",
+			want: "line one\nline two",
+		},
+		{
+			name: "bare CR is normalized to LF",
+			raw:  "one\rtwo",
+			want: "one\ntwo",
+		},
+		{
+			name: "newlines and tabs are preserved",
+			raw:  "step 1:\n\tdo the thing",
+			want: "step 1:\n\tdo the thing",
+		},
+		{
+			name: "note exactly at max length is valid",
+			raw:  atMaxLen,
+			want: atMaxLen,
+		},
+		{
+			name:        "note over max length is rejected",
+			raw:         atMaxLen + "x",
+			wantErr:     true,
+			errContains: "exceeds maximum length",
+		},
+		{
+			name:        "invalid UTF-8 is rejected",
+			raw:         "guidance \xff\xfe",
+			wantErr:     true,
+			errContains: "must be valid UTF-8",
+		},
+		{
+			name:        "control character other than newline/tab is rejected",
+			raw:         "good\x07bad",
+			wantErr:     true,
+			errContains: "must not contain control characters",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := rules.ValidateResponseGuidance(tt.raw)
+			if tt.wantErr {
+				require.Error(t, err)
+				require.Empty(t, got)
+				if tt.errContains != "" {
+					require.Contains(t, err.Error(), tt.errContains)
+				}
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestParseGuidanceNullValue(t *testing.T) {
 	// Null runbook_url value should be treated as absent
 	params := json.RawMessage(`{

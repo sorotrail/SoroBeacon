@@ -28,6 +28,9 @@ type DeadLetterViewModel struct {
 	Age          string
 }
 
+// DeadLetterGroupViewModel aggregates dead-letter statistics for a single
+// channel and cause, used by the dead-letter queue UI to show how many
+// deliveries failed and their age range.
 type DeadLetterGroupViewModel struct {
 	ChannelID   int64
 	ChannelName string
