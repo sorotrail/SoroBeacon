@@ -25,6 +25,9 @@ const (
 	PhaseDeleting = "Deleting"
 )
 
+// Meta is the Kubernetes object metadata embedded in a Channel custom
+// resource. It carries the resource's identity and lifecycle fields such as
+// name, namespace, generation and finalizers.
 type Meta struct {
 	Name              string   `json:"name"`
 	Namespace         string   `json:"namespace"`
