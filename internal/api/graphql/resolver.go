@@ -333,6 +333,9 @@ func (r *monitorResolver) Channels(ctx context.Context, obj *Monitor) ([]Channel
 // Alert type resolver for nested fields
 type alertResolver struct{ *Resolver }
 
+// InhibitedByRule resolves the inhibition rule that suppressed the alert. It
+// returns (nil, nil) when the alert was not inhibited or the rule no longer
+// exists, and an error when the stored rule ID is invalid or lookup fails.
 func (r *alertResolver) InhibitedByRule(ctx context.Context, obj *Alert) (*Rule, error) {
 	if obj.InhibitedByRuleID == nil {
 		return nil, nil
@@ -870,6 +873,7 @@ type MonitorResolver interface {
 // AlertResolver defines the GraphQL resolver methods for the Alert type,
 // resolving the rule that inhibited the alert, if any.
 type AlertResolver interface {
+	// InhibitedByRule resolves the inhibition rule that suppressed the alert.
 	InhibitedByRule(ctx context.Context, obj *Alert) (*Rule, error)
 }
 

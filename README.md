@@ -136,6 +136,17 @@ checked at startup and **a mixed-network list is fatal** — failover would
 otherwise interleave two chains' events. `RPC_URL` keeps working unchanged
 as the single-endpoint case; never set both.
 
+For example, poll testnet and mainnet from one instance (the first network
+in `NETWORKS` is the primary, so it keeps the unsuffixed `RPC_URL`), with a
+paid mainnet endpoint failing over to the public one:
+
+```sh
+cp .env.example .env   # edit DATABASE_URL as usual
+NETWORKS=testnet,mainnet \
+RPC_URLS_MAINNET=https://my-paid-mainnet.example,https://soroban-mainnet.stellar.org \
+./bin/sorobeacon
+```
+
 ### Operating modes
 
 - **`rpc` (default)** — SoroBeacon polls the Stellar RPC node itself.
