@@ -162,6 +162,19 @@ RPC_URLS_MAINNET=https://my-paid-mainnet.example,https://soroban-mainnet.stellar
   without an intermediate indexer. This mode is useful when you operate your
   own Horizon instance or have access to one with sufficient retention.
 
+For example, assuming `DATABASE_URL` is set as in the Quickstart above:
+
+```sh
+# rpc (default): poll the Stellar RPC directly
+SOURCE_MODE=rpc ./bin/sorobeacon
+
+# sorotrail: read events from a SoroTrail indexer (SOROTRAIL_URL is required)
+SOURCE_MODE=sorotrail SOROTRAIL_URL=http://localhost:8081 ./bin/sorobeacon
+
+# horizon: read events from Horizon (HORIZON_URL is required)
+SOURCE_MODE=horizon HORIZON_URL=https://horizon-testnet.stellar.org ./bin/sorobeacon
+```
+
 **Differences between modes:**
 
 | Aspect | `rpc` | `sorotrail` | `horizon` |
@@ -194,6 +207,12 @@ checks nothing; readiness checks the database and the event source with
 per-dependency detail). `/api/v1/version` reports the version, commit and
 build date baked in at compile time. Every response carries an
 `X-Request-ID` correlation header, echoed in error bodies and log lines.
+
+For example, scrape the Prometheus metrics locally:
+
+```sh
+curl -s http://localhost:8080/metrics | grep sorobeacon_
+```
 
 **Distributed tracing** answers the per-alert question metrics cannot: when
 an alert was late, which stage was slow? With `OTLP_ENDPOINT` set, one
@@ -285,19 +304,25 @@ docker compose up -d --scale sorobeacon=2
   session-pooled PgBouncer; in transaction pooling mode the lock cannot be
   held. Followers then never promote, and no instance polls.
 
-### Deployment example
+### High-availability deployment example
 
-A minimal production deployment with Docker Compose:
+Start Postgres and one SoroBeacon instance, then scale to two replicas so
+that one takes the polling lease and the other stands by as a follower:
 
 ```sh
-# Start Postgres and SoroBeacon (single poller instance)
+# 1. Start the base stack (Postgres + single SoroBeacon instance)
 docker compose up --build -d
 
-# Scale to two replicas for high availability (one poller, one follower)
+# 2. Scale to two replicas — the second instance will attempt to take the
+#    advisory lock and become the follower (non-polling).
 docker compose up -d --scale sorobeacon=2
 ```
 
 Visit `http://localhost:8080` to access the dashboard and manage monitors.
+
+The dashboard will report which replica is the leader (polling) and which is
+the follower (healthy but not polling). `GET /api/v1/health` confirms the
+state via `leader`, `leader_election` and `leader_since` fields.
 
 ### SQLite: a single node, no election
 
@@ -321,6 +346,28 @@ curl -s localhost:8080/api/v1/health
 ## HTTP API
 
 All endpoints are under `/api/v1`.
+
+### Quick example: create a monitor and rule
+
+```sh
+# 1. Create a monitor watching a contract
+curl -s -X POST localhost:8080/api/v1/monitors -d '{
+  "name": "My token",
+  "contract_ids": ["CA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUWDA"],
+  "channel_ids": [1]
+}'
+
+# 2. Add a rule: fire when a "transfer" event is emitted
+curl -s -X POST localhost:8080/api/v1/monitors/1/rules -d '{
+  "type": "event_emitted",
+  "params": {
+    "event_name": "transfer"
+  }
+}'
+
+# 3. Send a test alert through the monitor's channel
+curl -s -X POST localhost:8080/api/v1/channels/1/test
+```
 
 ### Monitors
 

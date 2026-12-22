@@ -25,6 +25,9 @@ const (
 	PhaseDeleting = "Deleting"
 )
 
+// Meta is the Kubernetes object metadata embedded in a Channel custom
+// resource. It carries the resource's identity and lifecycle fields such as
+// name, namespace, generation and finalizers.
 type Meta struct {
 	Name              string   `json:"name"`
 	Namespace         string   `json:"namespace"`
@@ -42,6 +45,9 @@ type SecretRef struct {
 	Key       string `json:"key"`
 }
 
+// ChannelSpec is the desired state of a SoroBeacon channel as declared in
+// the custom resource. Reconcile reads it, translates it into a ChannelBody,
+// and keeps the live channel in sync with it.
 type ChannelSpec struct {
 	// Name is the SoroBeacon channel name; defaults to metadata.name.
 	Name        string         `json:"name,omitempty"`

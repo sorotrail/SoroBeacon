@@ -29,7 +29,7 @@ The file is a convenience for operators; do not put secrets in it unless you hav
 | --- | --- | --- |
 | `SOURCE_MODE` | `rpc` | `rpc` (standalone: poll the RPC), `sorotrail` (upstream: read a SoroTrail indexer), or `horizon` (read a Horizon server). Example: `SOURCE_MODE=sorotrail`. |
 | `SOROTRAIL_URL` | — | SoroTrail indexer base URL. Required when `SOURCE_MODE=sorotrail`. |
-| `NETWORK` | `testnet` | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the network preset (RPC endpoint + passphrase). |
+| `NETWORK` | `testnet` | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the network preset (RPC endpoint + passphrase). Example: `NETWORK=mainnet`. |
 | `NETWORKS` | — (only `NETWORK`) | Comma-separated chains to poll from one instance, primary first. Later chains read suffixed variables (`RPC_URLS_MAINNET`, `NETWORK_PASSPHRASE_MAINNET`). Monitors belong to one chain, fixed at creation. See [Polling several networks](../configuration.md#polling-several-networks). |
 | `RPC_URL` | per `NETWORK` | Stellar RPC endpoint (JSON-RPC 2.0). Overrides the preset. |
 | `RPC_URLS` | — (uses `RPC_URL`) | Ordered, comma-separated RPC endpoints to fail over between. Takes priority over `RPC_URL` when set. Every endpoint must be on the configured network or startup fails. |
@@ -56,7 +56,7 @@ The file is a convenience for operators; do not put secrets in it unless you hav
 | `HTTP_ADDR` | `:8080` | Listen address (`host:port`) for the HTTP API and dashboard (and `/metrics`). Empty host (`:8080`) means all interfaces; validated at load as `host:port` with a numeric port `0`–`65535`. Example: `HTTP_ADDR=127.0.0.1:9090` binds on loopback only. |
 | `MONITOR_SILENT_AFTER` | `24h` | How long since `last_matched_at` (event ledger close time) before the monitors list marks a monitor silent. |
 | `SHUTDOWN_GRACE_PERIOD` | `30s` | How long to wait for in-flight alert deliveries to finish once the process is asked to stop, before they are persisted as retries. Must be greater than 0. |
-| `LOG_LEVEL` | `info` | `debug` \| `info` \| `warn` \| `error` (structured JSON via `log/slog`). |
+| `LOG_LEVEL` | `info` | Minimum log level: `debug` \| `info` \| `warn` \| `error` (structured JSON via `log/slog`). Example: `LOG_LEVEL=debug`. |
 | `READYZ_LAG_THRESHOLD` | `0` (disabled) | Fail `/readyz` when poller ledger lag (chain tip minus last processed ledger) exceeds this. Unset or `0` leaves existing probes unchanged. |
 | `HEARTBEAT_URL` | unset (off) | External dead-man's switch: while ingest is demonstrably healthy the leader pings this URL (once per `HEARTBEAT_INTERVAL`, default `1m`); the external service alerts when the pings stop. The URL is a credential and is never logged. Must be longer than `POLL_INTERVAL`. |
 | `HEARTBEAT_FAILURE_SUFFIX` | unset (success pings only) | When set (e.g. `/fail`), one failure ping per outage goes to `HEARTBEAT_URL` plus this suffix. Requires `HEARTBEAT_URL`. |

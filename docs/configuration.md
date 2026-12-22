@@ -324,7 +324,7 @@ which network it is on and **refuses to start on a mismatch**.
 | `SOURCE_MODE` | enum | `rpc` | optional | `rpc` — poll a Stellar RPC node (standalone). `sorotrail` — read a [SoroTrail](https://github.com/sorotrail/SoroTrail) indexer (upstream). `horizon` — read contract events from a Horizon server. Any other value is a startup error. Example: `SOURCE_MODE=sorotrail`. |
 | `SOROTRAIL_URL` | URL string | _(none)_ | **required when `SOURCE_MODE=sorotrail`**; ignored in `rpc` mode | Base URL of the SoroTrail indexer. Load fails if this is empty in sorotrail mode. |
 | `HORIZON_URL` | URL string | _(none)_ | **required when `SOURCE_MODE=horizon`**; ignored otherwise | Base URL of the Horizon server when `SOURCE_MODE=horizon`. |
-| `NETWORK` | enum | `testnet` | optional | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the preset RPC endpoint and passphrase. |
+| `NETWORK` | enum | `testnet` | optional | `testnet` \| `mainnet` \| `futurenet` \| `custom`. Selects the preset RPC endpoint and passphrase. Example: `NETWORK=mainnet`. |
 | `NETWORKS` | comma-separated list of `NETWORK` names | _(none — only `NETWORK` is polled)_ | optional | Poll several Stellar chains from one instance, primary first. Each chain after the first reads its own suffixed variables (`RPC_URL_MAINNET`, `RPC_URLS_MAINNET`, `NETWORK_PASSPHRASE_MAINNET`). See [Polling several networks](#polling-several-networks). |
 | `RPC_URL` | URL string | per `NETWORK` (testnet: `https://soroban-testnet.stellar.org`) | required when `NETWORK=custom`; optional override otherwise | Stellar RPC endpoint (JSON-RPC 2.0 over HTTP/HTTPS). Must be an absolute `http` or `https` URL when set. |
 | `RPC_URLS` | comma-separated URL list | _(none — `RPC_URL` is used)_ | optional | Ordered RPC endpoints to fail over between, highest priority first. **Takes priority over `RPC_URL` when set**, so you never need both; entries are trimmed, so `a, b` and `a,b` are the same list. Every entry must be an absolute `http` or `https` URL, and one endpoint that names no URL at all (`RPC_URLS=,,`) is a startup error rather than a silent fallback. |
@@ -542,7 +542,7 @@ Optional HTTP JSON context fetched for an alert as it is created, before deliver
 
 | Variable | Type | Default | Required | What it does |
 | --- | --- | --- | --- | --- |
-| `LOG_LEVEL` | enum | `info` | optional | Minimum `log/slog` level: `debug` \| `info` \| `warn` (or `warning`) \| `error`. Logs are structured JSON on stdout. |
+| `LOG_LEVEL` | enum | `info` | optional | Minimum `log/slog` level: `debug` \| `info` \| `warn` (or `warning`) \| `error`. Logs are structured JSON on stdout. Example: `LOG_LEVEL=debug`. |
 
 ## Tracing (OpenTelemetry)
 

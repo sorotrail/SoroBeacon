@@ -234,6 +234,8 @@ type MonitorServiceServer interface {
 type AlertStream interface {
 	// Send writes one alert to the client stream.
 	Send(*AlertProto) error
+	// Context returns the stream's context, which carries the authenticated
+	// workspace and is cancelled when the client disconnects.
 	Context() context.Context
 }
 
@@ -265,16 +267,25 @@ type GetMonitorRequest struct {
 	ID int64
 }
 
+// ListMonitorsRequest holds the parameters for a ListMonitors gRPC request,
+// including optional filtering by enabled state, a page size limit, and a
+// pagination cursor.
 type ListMonitorsRequest struct {
 	EnabledOnly bool
 	Limit       int32
 	Cursor      int64
 }
 
+// ListMonitorsResponse is the response message for the ListMonitors RPC call,
+// carrying the page of monitor records that match the request criteria.
 type ListMonitorsResponse struct {
 	Monitors []*MonitorProto
 }
 
+// MonitorProto is the wire representation of a monitor, used in gRPC responses.
+// It carries the monitor's unique ID, display name, the set of contract IDs it
+// watches, whether it is currently active, and the wall-clock time at which it
+// was created.
 type MonitorProto struct {
 	ID          int64
 	Name        string
@@ -284,6 +295,9 @@ type MonitorProto struct {
 	ChannelIDs  []int64
 }
 
+// ListAlertsRequest holds the parameters for a ListAlerts RPC call, allowing
+// callers to filter alerts by monitor and rule, and to page through results
+// using a limit and cursor.
 type ListAlertsRequest struct {
 	MonitorID int64
 	RuleID    int64
@@ -291,10 +305,16 @@ type ListAlertsRequest struct {
 	Cursor    int64
 }
 
+// ListAlertsResponse is the response message for the ListAlerts RPC call,
+// carrying the page of alert records that match the request criteria.
 type ListAlertsResponse struct {
 	Alerts []*AlertProto
 }
 
+// AlertProto is the wire representation of an alert, used in gRPC responses.
+// It carries the alert's unique ID, the monitor and rule that produced it, the
+// associated on-chain event identifier, the raw event payload, and the wall-clock
+// time at which the alert was recorded.
 type AlertProto struct {
 	ID        int64
 	MonitorID int64
@@ -304,6 +324,8 @@ type AlertProto struct {
 	CreatedAt time.Time
 }
 
+// StreamAlertsRequest is the request message for the StreamAlerts RPC call.
+// It identifies the monitor whose alerts should be streamed by its unique ID.
 type StreamAlertsRequest struct {
 	MonitorID int64
 }

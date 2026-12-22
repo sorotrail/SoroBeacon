@@ -11,6 +11,9 @@ import (
 	"github.com/sorotrail/sorobeacon/internal/store"
 )
 
+// DeadLetterViewModel is the template data model for the dead-letter queue UI.
+// It carries the identifiers and metadata for a single failed delivery attempt,
+// including the channel details and the human-readable cause of the failure.
 type DeadLetterViewModel struct {
 	ID           int64
 	AlertID      int64
@@ -25,6 +28,9 @@ type DeadLetterViewModel struct {
 	Age          string
 }
 
+// DeadLetterGroupViewModel aggregates dead-letter statistics for a single
+// channel and cause, used by the dead-letter queue UI to show how many
+// deliveries failed and their age range.
 type DeadLetterGroupViewModel struct {
 	ChannelID   int64
 	ChannelName string

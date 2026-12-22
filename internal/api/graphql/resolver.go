@@ -747,6 +747,8 @@ type Monitor struct {
 	Channels       []Channel
 }
 
+// Rule represents a monitoring rule associated with a monitor, defining the
+// rule type, its parameters, whether it is enabled, and its alert severity.
 type Rule struct {
 	ID        string
 	MonitorID string
@@ -818,6 +820,8 @@ type MonitorEdge struct {
 	Cursor string
 }
 
+// AlertConnection is a paginated list of Alert nodes returned by the
+// GraphQL Alerts query, following the Relay connection specification.
 type AlertConnection struct {
 	Edges    []AlertEdge
 	PageInfo PageInfo
@@ -859,11 +863,15 @@ type QueryResolver interface {
 	AlertSeries(ctx context.Context, days *int) ([]AlertDayCount, error)
 }
 
+// MonitorResolver defines the GraphQL resolver methods for the Monitor type,
+// resolving its associated rules and notification channels.
 type MonitorResolver interface {
 	Rules(ctx context.Context, obj *Monitor) ([]Rule, error)
 	Channels(ctx context.Context, obj *Monitor) ([]Channel, error)
 }
 
+// AlertResolver defines the GraphQL resolver methods for the Alert type,
+// resolving the rule that inhibited the alert, if any.
 type AlertResolver interface {
 	// InhibitedByRule resolves the inhibition rule that suppressed the alert.
 	InhibitedByRule(ctx context.Context, obj *Alert) (*Rule, error)
