@@ -58,16 +58,15 @@ func TestSetupDisabledIsNoop(t *testing.T) {
 }
 
 func TestSetupEnabledStartsRealProvider(t *testing.T) {
-	// The exporter never fires a request in this test: the provider is
-	// shut down before the batcher's first flush, and the endpoint is a
-	// closed port anyway.
+	// The span is deliberately left unended: an ended span would be queued
+	// for export, and newer OTel SDKs retry a failed export (the endpoint is
+	// a closed port) until the shutdown deadline. Nothing is exported here.
 	p, err := Setup(context.Background(), Config{Endpoint: "http://127.0.0.1:1", SampleRate: 1})
 	require.NoError(t, err)
 	assert.True(t, p.Enabled())
 
 	_, span := p.StartSpan(context.Background(), "x")
 	assert.True(t, span.SpanContext().IsValid(), "enabled tracing must record spans")
-	span.End()
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
