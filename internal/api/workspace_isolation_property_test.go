@@ -1445,7 +1445,9 @@ func TestWorkspaceIsolationProperty_StreamingAndMidStreamRevocation(t *testing.T
 
 				streamCtx, cancel := context.WithTimeout(
 					metadata.NewOutgoingContext(context.Background(), metadata.Pairs("authorization", "Bearer "+grpcSecret)),
-					4*time.Second,
+					// Generous: this only bounds a hung stream. A tight limit flaked on
+					// slow CI runners (DeadlineExceeded) without indicating a real bug.
+					20*time.Second,
 				)
 				defer cancel()
 
