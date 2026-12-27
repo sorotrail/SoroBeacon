@@ -209,7 +209,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
-      - uses: golangci/golangci-lint-action@v9.3.0
+      - uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.12.2
 
@@ -233,12 +233,12 @@ jobs:
             go.sum
             terraform-provider-sorobeacon/go.sum
       - name: gosec (root module)
-        uses: golangci/golangci-lint-action@v9.3.0
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.12.2
           args: --config=.golangci-security.yml
       - name: gosec (Terraform provider module)
-        uses: golangci/golangci-lint-action@v9.3.0
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.12.2
           working-directory: terraform-provider-sorobeacon
@@ -267,7 +267,7 @@ jobs:
         run: |
           go mod tidy
           git diff --exit-code go.mod go.sum
-      - uses: golangci/golangci-lint-action@v9.3.0
+      - uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.12.2
           working-directory: terraform-provider-sorobeacon
