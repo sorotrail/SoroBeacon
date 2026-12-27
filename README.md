@@ -6,10 +6,75 @@ emitted value crossed a threshold", "more than N in M minutes"), and get alerts
 on Discord, Slack, Telegram, Matrix, PagerDuty, Twilio SMS, ntfy, email, or any webhook — with a small dashboard to manage monitors
 and review alert history.
 
-Stellar has no good open-source way to watch a contract and get notified when
-something happens on it. SoroBeacon aims to be that missing public good for
-the Soroban ecosystem: a clean, well-tested core that is deliberately easy to
-extend with new rule types and notification channels.
+SoroBeacon is for teams running contracts on Stellar: protocol developers who
+need to know when something unusual happens, wallet and token operators watching
+large or unexpected transfers, and on-call engineers who want those signals in
+the tools they already use.
+
+The closest open-source alternative is
+[OpenZeppelin Monitor](https://docs.openzeppelin.com/monitor), which also covers
+EVM chains and is configured with JSON files. SoroBeacon covers only Stellar.
+You manage it while it runs, from a dashboard, HTTP API or CLI, and its rules
+can also look across events: too many in a window, or an expected event that
+never arrives.
+
+## How to run
+
+You need [Go](https://go.dev/doc/install) and an internet connection. No
+Docker, database server, API key or wallet.
+
+```sh
+git clone https://github.com/sorotrail/SoroBeacon.git
+cd SoroBeacon
+go run ./cmd/sorobeacon demo
+```
+
+The first run downloads dependencies and compiles. The demo then watches the
+native XLM contract on testnet and prints an alert for each transfer of 100 XLM
+or more, usually within a minute:
+
+```
+ALERT  transfer  10000.00 XLM  ledger 6475234  https://stellar.expert/explorer/testnet/tx/8cfd78fa77c83cc221998284247f59faa5546bc1fd88857983452a53eae7db56
+```
+
+These are live transactions made by other testnet users, and each link lets you
+check the alert against the chain. The demo runs the normal service: it creates
+a webhook channel, a monitor and a rule through the public API, and prints what
+the webhook receives. Open <http://127.0.0.1:8080> for the dashboard. The
+demo's database is temporary and is removed on Ctrl+C. To use another port, set
+`HTTP_ADDR`, for example `HTTP_ADDR=127.0.0.1:9090`.
+
+## Verify it on testnet
+
+SoroBeacon is off-chain and has no contract of its own. To test it with
+transactions we controlled, we created a test asset, `BEACON`, and watched its
+contract with two rules: any mint, and any transfer of 100 BEACON or more.
+
+Contract:
+[`CBVVYCHLVCSPVHZGS7GJA7V4HJLZLABD2N2AYZ3MXHKWCPTU4MZ2EKA2`](https://stellar.expert/explorer/testnet/contract/CBVVYCHLVCSPVHZGS7GJA7V4HJLZLABD2N2AYZ3MXHKWCPTU4MZ2EKA2)
+
+| Action | Transaction | Result |
+|---|---|---|
+| Deploy | [`0b987bb8…fc789f`](https://stellar.expert/explorer/testnet/tx/0b987bb8656be9526e9667c586e40a9159c780331ee6fa00c0ef70d1f8fc789f) | Before monitoring began |
+| Mint 1,000 | [`6b5c724c…17907f`](https://stellar.expert/explorer/testnet/tx/6b5c724cc90b148b5b204770bad7ec0bae9aa853b3e4cf681dea5e6ee617907f) | Alert |
+| Transfer 5 | [`f8234d3a…ee2eba`](https://stellar.expert/explorer/testnet/tx/f8234d3af89a099cf3714eda0e92f2dabb17e666571a39feee7e8fd2a7ee2eba) | No alert, below the threshold |
+| Transfer 250 | [`8ffa5ad4…a94290`](https://stellar.expert/explorer/testnet/tx/8ffa5ad4e3f5245a20c3af601eae8251682acc974c6a2d1ffdce513d7fa94290) | Alert |
+
+The transactions are on-chain, but the alert results come from our own run. A
+new instance starts at the latest ledger, so it will not raise these again.
+
+## What is unfinished
+
+- Only webhook delivery was tested live for this submission. The other channels
+  have automated tests but were not checked against the real services.
+- `sorobeacon backfill` requires Postgres and does not work with SQLite.
+- SQLite supports a single instance. Use Postgres to run several.
+- In a full test run on Windows, eight tests failed, in `clients`,
+  `cmd/sorobeacon`, `internal/ci` and `internal/config`. CI runs on Linux.
+
+SoroBeacon predates Stellar Hacks: Full Orbit. Work done for the hackathon: the
+`demo` command, a fix so that a monitor naming an unknown channel is rejected
+instead of half-saved, corrected README examples, and this testnet walkthrough.
 
 ## How it works
 
@@ -48,7 +113,7 @@ it so a failed archive blocks the delete.
 ## Quickstart
 
 ```sh
-git clone <this repo> && cd sorobeacon
+git clone https://github.com/sorotrail/SoroBeacon.git && cd SoroBeacon
 docker compose up --build -d
 open http://localhost:8080        # dashboard
 ```
@@ -350,14 +415,21 @@ All endpoints are under `/api/v1`.
 ### Quick example: create a monitor and rule
 
 ```sh
-# 1. Create a monitor watching a contract
+# 1. Create a channel to deliver alerts to (replace the URL with your own)
+curl -s -X POST localhost:8080/api/v1/channels -d '{
+  "name": "My webhook",
+  "type": "webhook",
+  "config": {"url": "https://example.com/hook", "secret": "shared-secret"}
+}'
+
+# 2. Create a monitor watching a contract, using the channel id from step 1
 curl -s -X POST localhost:8080/api/v1/monitors -d '{
   "name": "My token",
   "contract_ids": ["CA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUWDA"],
   "channel_ids": [1]
 }'
 
-# 2. Add a rule: fire when a "transfer" event is emitted
+# 3. Add a rule: fire when a "transfer" event is emitted
 curl -s -X POST localhost:8080/api/v1/monitors/1/rules -d '{
   "type": "event_emitted",
   "params": {
@@ -365,7 +437,7 @@ curl -s -X POST localhost:8080/api/v1/monitors/1/rules -d '{
   }
 }'
 
-# 3. Send a test alert through the monitor's channel
+# 4. Send a test alert through the monitor's channel
 curl -s -X POST localhost:8080/api/v1/channels/1/test
 ```
 
@@ -880,7 +952,6 @@ Layout:
 
 ```
 cmd/sorobeacon      wiring + graceful shutdown, CLI subcommands (cli*.go)
-cmd/sorobeacon      wiring + graceful shutdown
 internal/config     env config
 internal/telemetry  OpenTelemetry tracer setup (OTLP/HTTP; off by default)
 internal/stellar    RPC client (getEvents/getLatestLedger/getHealth) + ScVal decoder
@@ -897,19 +968,6 @@ internal/apiclient  HTTP client for the API, shared by the CLI
 `cmd/sorobeacon` also contains the CLI subcommands (`cli*.go`); they talk to a
 running instance only through `internal/apiclient`, so the CLI and the API
 cannot drift apart.
-
-cmd/sorobeacon      wiring + graceful shutdown
-internal/config     env config
-internal/stellar    RPC client (getEvents/getLatestLedger/getHealth) + ScVal decoder
-internal/store      Postgres (pgx) and SQLite backends + embedded
-                    golang-migrate migrations (parallel sets)
-internal/rules      RuleEvaluator interface + event_emitted, value_threshold,
-                    token_event, frequency_threshold
-internal/notify     Notifier interface + 7 channels + retrying dispatcher
-internal/poller     ingest loop: poll -> decode -> match -> alert -> dispatch
-internal/api        chi JSON API
-internal/web        html/template + htmx dashboard
-```
 
 ### Adding a notification channel
 
