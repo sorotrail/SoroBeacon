@@ -67,6 +67,13 @@ func main() {
 		}
 		return
 	}
+	if len(args) > 0 && args[0] == "demo" {
+		if err := runDemo(os.Stdout); err != nil {
+			slog.Error("demo failed", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(args) > 0 && args[0] == "preflight" {
 		if err := runPreflightCLI(context.Background(), args[1:], os.Stdout); err != nil {
 			reportCLIError(os.Stderr, err)

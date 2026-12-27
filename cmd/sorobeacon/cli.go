@@ -47,6 +47,7 @@ Commands:
   channel list|create|delete|test                 notification channels
 
 Local commands (they read the environment or the database, not an instance):
+  demo         watch live testnet transfers with no setup
   validate     check the configuration and exit
   migrate      apply embedded database migrations and exit
   healthcheck  probe the local HTTP health endpoint and exit
