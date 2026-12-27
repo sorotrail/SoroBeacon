@@ -355,7 +355,7 @@ func (s *Server) buildMonitorFromTemplate(
 	rulesToCreate, ruleProblems := s.templateRules(tmpl, values)
 	problems = append(problems, ruleProblems...)
 
-	channelProblems, err := s.templateChannelProblems(ctx, tmpl.ChannelIDs)
+	channelProblems, err := s.channelIDProblems(ctx, tmpl.ChannelIDs)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -457,11 +457,11 @@ func (s *Server) templateRules(tmpl *store.MonitorTemplate, values map[string]st
 	return out, problems
 }
 
-// templateChannelProblems checks that every channel the template attaches
+// channelIDProblems checks that every channel a request attaches
 // exists in the caller's workspace. A channel that does not exist is
 // reported rather than dropped: a monitor that is not attached to the
 // channel it was supposed to alert to is a monitor nobody hears from.
-func (s *Server) templateChannelProblems(ctx context.Context, channelIDs []int64) ([]FieldError, error) {
+func (s *Server) channelIDProblems(ctx context.Context, channelIDs []int64) ([]FieldError, error) {
 	if len(channelIDs) == 0 {
 		return nil, nil
 	}

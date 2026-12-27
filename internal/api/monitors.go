@@ -175,6 +175,14 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 	if gerr != nil {
 		details = append(details, *gerr)
 	}
+	if req.ChannelIDs != nil {
+		problems, err := s.channelIDProblems(r.Context(), *req.ChannelIDs)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		details = append(details, problems...)
+	}
 	if len(details) > 0 {
 		writeValidation(w, r, details)
 		return
@@ -339,6 +347,14 @@ func (s *Server) updateMonitor(w http.ResponseWriter, r *http.Request) {
 		} else {
 			m.ResponseGuidance = g
 		}
+	}
+	if req.ChannelIDs != nil {
+		problems, err := s.channelIDProblems(r.Context(), *req.ChannelIDs)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		details = append(details, problems...)
 	}
 	if len(details) > 0 {
 		writeValidation(w, r, details)

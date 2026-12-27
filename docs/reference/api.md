@@ -138,7 +138,7 @@ token is denied outright — is in the [Authorization reference](authorization.m
 
 | Method & path | Description | Scope |
 | --- | --- | --- |
-| `POST /monitors` | Create. Body: `name`, `contract_ids` (validated strkeys), optional `enabled`, `channel_ids`, `network`. On a multi-network instance `network` must be a chain this instance polls; omitting it selects the primary. | `monitors:write` |
+| `POST /monitors` | Create. Body: `name`, `contract_ids` (validated strkeys), optional `enabled`, `channel_ids`, `network`. An unknown channel is a `400` naming `channel_ids[i]`, and nothing is saved. On a multi-network instance `network` must be a chain this instance polls; omitting it selects the primary. | `monitors:write` |
 | `GET /monitors` | List. `?enabled=true` filters to enabled, `?network=testnet` to one chain. | `monitors:read` |
 | `GET /monitors/{id}` | Get one (includes `channel_ids`). | `monitors:read` |
 | `GET /monitors/{id}/stats` | Per-monitor counts: `alerts`, `alerts_last_24h`, `alerts_last_7d`, `last_alert_at` (omitted when the monitor has never alerted), `deliveries_succeeded`, `deliveries_failed`, and `rules` — one `{rule_id, type, alerts}` entry per rule, always an array. A monitor with no history returns explicit zeroes, not nulls; an unknown id is a 404, because "this monitor has not fired" and "there is no such monitor" are different answers. | `stats:read` |
